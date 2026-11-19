@@ -94,6 +94,10 @@ terminal and run Docker log/status commands in another.
 | [`docker/dev-seed/seed.sql`](docker/dev-seed/seed.sql) | Inserts demo accounts, Candidate/employer profiles, a demo Company with memberships, GW-93 moderation scenarios, 3 search-filter postings, 100 example published postings, 100 verified bulk companies (6 visible postings each; one industry and at most two locations per company), demo CV rows and notification inbox fixtures in one transaction. |
 | [`.env.example`](.env.example) | Documents local database settings and `GUARDWORK_DEV_SEED_ENABLED`. |
 
+The [GW-125 reference CV renderer](docker/dev-seed/reference-cvs/README.md)
+produces local Vietnamese PDF fixtures and a Candidate-to-CV manifest independently
+of the development database seed.
+
 Edit `seed.sql` to change fixture definitions; existing rows are preserved on reruns,
 so editing an INSERT does not update previously seeded accounts or their passwords.
 Keep development fixtures separate from Flyway schema migrations.
