@@ -91,7 +91,7 @@ terminal and run Docker log/status commands in another.
 | --- | --- |
 | [`docker-compose.yml`](docker-compose.yml) | Starts PostgreSQL and the local `seed` service; supplies database credentials and read-only mounts. |
 | [`docker/dev-seed/seed.sh`](docker/dev-seed/seed.sh) | Checks the enable flag, waits for Flyway migrations, runs the SQL, and prints the account table after successful seeding. |
-| [`docker/dev-seed/seed.sql`](docker/dev-seed/seed.sql) | Inserts demo accounts, Candidate/employer profiles, a demo Company with memberships, GW-93 moderation scenarios, 3 search-filter postings, 100 example published postings, 100 verified bulk companies (6 visible postings each; one industry and at most two locations per company), demo CV rows and notification inbox fixtures in one transaction. |
+| [`docker/dev-seed/seed.sql`](docker/dev-seed/seed.sql) | Inserts demo accounts, Candidate/employer profiles, a demo Company with memberships, GW-93 moderation scenarios, 3 search-filter postings, 100 example published postings, 100 verified bulk companies (6 visible postings each; one industry and at most two locations per company), eight curated Companies with 40 Vietnamese postings, demo CV rows and notification inbox fixtures in one transaction. |
 | [`.env.example`](.env.example) | Documents local database settings and `GUARDWORK_DEV_SEED_ENABLED`. |
 
 The [GW-125 reference CV renderer](docker/dev-seed/reference-cvs/README.md)
@@ -101,6 +101,79 @@ of the development database seed.
 Edit `seed.sql` to change fixture definitions; existing rows are preserved on reruns,
 so editing an INSERT does not update previously seeded accounts or their passwords.
 Keep development fixtures separate from Flyway schema migrations.
+
+#### GW-125 Application read fixtures
+
+The local seed creates two Applications for reference Candidate `C-01`
+(Lý Minh Khôi), using the same source CV `CV-01` and its filename
+`demo-candidate-01.pdf`. The seed prints the actual Job Posting and submitted
+Revision IDs alongside each Application ID.
+
+| Job Posting marker | Application ID | Initial status |
+| --- | --- | --- |
+| `GW125-JAVA-BACKEND-01` | `a1250000-0000-4000-8000-000000000101` | `SUBMITTED` |
+| `GW125-JAVA-BACKEND-02` | `a1250000-0000-4000-8000-000000000102` | `UNDER_REVIEW` |
+
+Sign in as `demo_gw125_candidate_01` to read
+`GET /api/candidate/applications` and `GET /api/candidate/applications/{applicationId}`.
+Sign in as `demo_owner` to read the Job Posting's Application list and detail at
+`GET /api/companies/me/jobs/{jobId}/applications` and
+`GET /api/companies/me/jobs/{jobId}/applications/{applicationId}`.
+Use the [default demo password](#demo-credentials-and-login-request) on new accounts.
+Both detail views expose Application Status History. The Company Owner moves
+the second Application from `SUBMITTED` to `UNDER_REVIEW` in the seeded history.
+
+These fixtures include shared-CV metadata and access grants with synthetic
+storage keys. Use the [reference CV smoke check](docker/dev-seed/reference-cvs/README.md)
+for PDF upload and download verification. The two dedicated Java Backend
+postings open for 30 days on their first insertion. The first import requires
+the demo Company to be verified and unbanned, and its Owner to be active and
+email-verified.
+Subsequent runs preserve those submissions and manual edits, including later
+status changes and CV deletion. An identifier collision rolls back the seed
+transaction and identifies the conflicting fixture in the seed log.
+
+#### Curated Vietnamese Job Catalogue
+
+The local seed adds 40 Job Postings across eight fictional verified Companies.
+Six Companies each offer one Java backend, one software testing, and one
+warehouse coordination role. The other 22 postings cover retail, manufacturing,
+food production, agricultural wholesale, hospitality, and building management.
+Each Job Posting has an approved Published Revision with applications open
+for 30 days from its first insertion.
+
+| Candidate search keyword | Company Owner username | Postings |
+| --- | --- | ---: |
+| `Luồng Bạc Mây` | `demo_owner_luong_bac_may` | 3 |
+| `Nhịp Lam Vân` | `demo_owner_nhip_lam_van` | 3 |
+| `Nếp Sáng Mộc` | `demo_owner_nep_sang_moc` | 6 |
+| `Vân Kim Hòa` | `demo_owner_van_kim_hoa` | 6 |
+| `Bếp Mùa Lành` | `demo_owner_bep_mua_lanh` | 6 |
+| `Phù Sa Xanh` | `demo_owner_phu_sa_xanh` | 6 |
+| `Đêm Hổ Phách` | `demo_owner_dem_ho_phach` | 5 |
+| `Thềm Đá Lam` | `demo_owner_tham_da_lam` | 5 |
+
+Search by Company name to find its postings. For example, Nếp Sáng Mộc shows
+Company-wide benefits in its public introduction, and the Bếp Mùa Lành
+warehouse Job Posting shows role-specific benefits in its description. For a
+protected view, sign in to the public portal with the corresponding Owner
+account using the [default demo password](#demo-credentials-and-login-request)
+and open its Company or Job Posting views. The existing APIs are
+`GET /api/companies/me` and `GET /api/companies/me/jobs`.
+
+The [listing sources](docker/dev-seed/catalogue-sources.md) are retained in the
+repository. The public Job Postings use original Vietnamese descriptions, fictional
+employer information, and city-level locations. The local seed uses these fixtures
+offline alongside the existing search and moderation scenarios.
+
+Repeat the local seed with `docker compose up -d seed`. It adds missing fixtures
+and preserves existing Company, account and Job Posting records, including
+deadlines and manual edits. Existing six-posting databases gain six Companies
+and 34 Job Postings on rerun. Duplicate or foreign Job Posting markers cause the
+seed to roll back with an identifier collision.
+For existing seed databases, the same command renames the two former
+`demo_catalogue_` Owner accounts in place. Their email, password, and membership
+stay the same.
 
 #### Startup and completion
 
