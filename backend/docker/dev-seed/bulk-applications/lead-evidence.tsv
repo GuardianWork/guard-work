@@ -1,0 +1,9 @@
+# Role|Earlier role|Earlier role example
+JAVA|Lập trình viên Java backend|Phát triển API Spring Boot ghi trạng thái từng chuyến và viết kiểm thử khi đối tác gửi lại thông báo đã xử lý.
+STORE-LEAD|Nhân viên bán hàng|Theo dõi mã hàng bán nhanh trên báo cáo cuối ca, đối chiếu với lượng hàng trên kệ và báo thiếu cho ca trưởng.
+CASHIER-LEAD|Nhân viên thu ngân|Xử lý thanh toán thẻ và tiền mặt trên POS, tách giao dịch đang tra soát trước khi đếm tiền cuối ca.
+MERCHANDISING|Nhân viên ngành hàng gia dụng|Đối chiếu mã hàng trên phiếu bổ sung với tem kệ và báo riêng mặt hàng hết chỗ trưng bày.
+PRODUCTION-LEAD|Nhân viên vận hành chuyền|Đọc lệnh sản xuất, ghi số chi tiết chờ mài và báo tổ trưởng khi khâu gá lắp làm chậm tiến độ.
+COOK|Đầu bếp món nóng|Chuẩn bị món theo định lượng và ghi nhiệt độ giữ nóng trước khi chuyển khay ra quầy.
+BUILDING-MANAGER|Điều phối viên vận hành tòa nhà|Ghi nhận yêu cầu của khách thuê theo tầng, xác nhận lịch với nhà thầu và cập nhật kết quả sau khi kiểm tra.
+CLEANING-LEAD|Nhân viên vệ sinh tòa nhà|Dọn sảnh và thang máy theo danh mục, ghi lại vật tư đã dùng và báo cho ca trưởng các khu vực cần xử lý lại.

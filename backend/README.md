@@ -133,6 +133,18 @@ Subsequent runs preserve those submissions and manual edits, including later
 status changes and CV deletion. An identifier collision rolls back the seed
 transaction and identifies the conflicting fixture in the seed log.
 
+#### GW-125 Bulk Application workload
+
+The opt-in [bulk seed](docker/dev-seed/bulk-applications/README.md) uses the local
+seed's 40 catalogue Job Postings to generate 210 fictional Candidate CVs and
+1,000 distinct Applications by default. It exercises empty, full, and multi-page
+lists and mixed Application Statuses. The fixture manifest records exact counts,
+CV checksums, and education distribution. Downloadable CVs use the Cloudinary
+account configured for the backend. The fixture records live in the local
+seed database. The [specialist supplement](docker/dev-seed/bulk-applications/README.md#add-specialist-applications-to-an-imported-batch)
+adds 110 Candidates and Applications to an imported batch, bringing each of the
+22 specialist Job Postings to six fixture Applications.
+
 #### Curated Vietnamese Job Catalogue
 
 The local seed adds 40 Job Postings across eight fictional verified Companies.
