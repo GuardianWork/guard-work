@@ -1,0 +1,19 @@
+# Role|Focus|Skill|Second work example
+JAVA|xử lý yêu cầu gửi lại|Testcontainers|Chạy kiểm thử tích hợp với cơ sở dữ liệu thật để xác nhận thao tác gửi lại không tạo thêm bản ghi.
+JAVA|truy vấn và phân trang|EXPLAIN ANALYZE|Đọc kế hoạch thực thi, loại bỏ các truy vấn bị lặp cho từng bản ghi và đo thời gian truy vấn ở các trang cuối.
+JAVA|giao tiếp giữa dịch vụ|MockMvc|Ghi ví dụ phản hồi lỗi và kiểm tra phản hồi HTTP theo đặc tả cho trường hợp dịch vụ nhận dữ liệu thiếu trường.
+JAVA|theo dõi lỗi vận hành|Logback|Gắn mã truy vết vào nhật ký và dùng mã đó để lần theo yêu cầu khi dịch vụ trả lỗi.
+JAVA|cập nhật đồng thời|JPA optimistic locking|Kiểm lại thao tác ghi khi hai yêu cầu cùng sửa một bản ghi và thống nhất phản hồi khi phiên bản đã cũ.
+JAVA|triển khai thay đổi cơ sở dữ liệu|Flyway|Viết tập lệnh bổ sung cột và chạy thử với dữ liệu từ phiên bản trước.
+QA|kiểm thử khi kết nối mạng gián đoạn|Chrome DevTools|Giới hạn tốc độ mạng trong trình duyệt để kiểm tra thông báo lỗi và xem ứng dụng có gửi trùng yêu cầu khi người dùng bấm lại hay không.
+QA|kiểm thử phân quyền|Ma trận quyền|So quyền của hai nhóm tài khoản và ghi bằng chứng khi người dùng truy cập URL dành cho nhóm khác.
+QA|kiểm thử dữ liệu thiếu|Phân vùng tương đương|Chuẩn bị dữ liệu thiếu trường, sai độ dài và đúng giá trị biên; ghi khác biệt giữa web và API.
+QA|kiểm tra bản dựng|GitHub Actions|Phân biệt lỗi do dữ liệu kiểm thử với lỗi của ứng dụng. Đính kèm nhật ký chạy vào phiếu báo lỗi.
+WAREHOUSE|kiểm kê theo vị trí|Kiểm đếm luân phiên|Chọn dãy kệ để đếm luân phiên, khóa phiếu đang xử lý và đếm lại trước khi báo chênh lệch.
+WAREHOUSE|tổng hợp sai lệch|PivotTable|Nhóm các phiếu có chênh lệch theo ca và mã hàng bằng PivotTable để tìm loại lỗi lặp lại khi giao ca.
+WAREHOUSE|lịch xe và cửa nhận|Lập lịch khung giờ|Theo dõi xe đến trễ, đổi cửa nhận khi khung giờ bị trùng và báo lịch mới cho nhóm bốc dỡ.
+WAREHOUSE|xử lý hàng tạm giữ|Quản lý hàng cách ly|Gắn phiếu ghi lý do tạm giữ lên kiện hàng và ghi thời điểm bàn giao mẫu để nhóm kiểm tra còn truy được lô.
+WAREHOUSE|đối soát phiếu và dữ liệu|XLOOKUP|Ghép danh sách hàng quét với phiếu điện tử để tìm kiện thiếu trước lúc chốt giao, sau đó đối chiếu thủ công.
+WAREHOUSE|bàn giao công việc theo ca|Biên bản bàn giao|Tách phiếu đã hoàn tất và phiếu cần kiểm lại, ghi người nhận việc cùng mốc trả lời vào sổ ca.
+WAREHOUSE|bố trí khu soạn hàng|Sơ đồ luồng hàng|Đánh dấu luồng chuyển pallet và chọn khu tập kết theo giờ xuất để hạn chế lẫn hàng giữa hai chuyến gần nhau.
+WAREHOUSE|xử lý tem hàng không đọc được|Chuẩn hóa tem kho|Đối chiếu mã in mờ với chứng từ, in lại tem khi xác nhận đúng và ghi phiếu cho hàng chưa khớp.

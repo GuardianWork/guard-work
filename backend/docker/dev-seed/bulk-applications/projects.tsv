@@ -1,0 +1,167 @@
+# Role|Project name|First project example|Second project example
+JAVA|API đặt lịch sử dụng phòng học|Dùng Spring Boot và PostgreSQL để kiểm tra khung giờ trống trước khi lưu lịch đặt phòng.|Dùng JUnit gửi đồng thời hai yêu cầu đặt cùng một phòng trong cùng khung giờ và kiểm tra hệ thống chỉ xác nhận một lượt.
+JAVA|Tra cứu phiếu bảo hành điện tử|Tạo API tìm phiếu theo mã thiết bị và khoảng thời gian, bổ sung ví dụ phản hồi lỗi vào tài liệu OpenAPI.|Tạo dữ liệu phiếu đã hết hạn và kiểm tra việc phân trang khi người dùng lọc theo mã thiết bị.
+JAVA|Theo dõi mượn và trả dụng cụ|Tách danh mục dụng cụ khỏi lịch sử mượn, lưu trạng thái trả theo từng dụng cụ trong PostgreSQL.|Dùng dữ liệu mượn quá hạn để kiểm tra báo cáo và xem lại chỉ mục cho truy vấn tìm dụng cụ đang mượn.
+JAVA|API đặt lịch tham quan bảo tàng|Đặt giới hạn số khách cho mỗi khung giờ và kiểm tra số chỗ còn trống khi khách sửa lịch.|Viết kiểm thử tích hợp cho trường hợp hai khách đặt hoặc hủy lịch cùng lúc.
+JAVA|Đồng bộ danh mục sách từ chi nhánh|Xây dựng dịch vụ Spring Boot nhận bảng kê từ hai chi nhánh và ghi thay đổi theo mã sách.|Dùng WireMock mô phỏng chi nhánh mất kết nối rồi kiểm tra đợt đồng bộ sau chỉ ghi các mục còn thiếu.
+JAVA|Theo dõi phiếu bàn giao thiết bị|Viết API bàn giao theo từng thiết bị và lưu người xác nhận để nhóm vận hành có thể tra cứu lịch sử bàn giao.|Dùng JUnit kiểm tra việc từ chối thay đổi khi phiếu đã được xác nhận và lưu ví dụ phản hồi lỗi cho giao diện.
+QA|Kiểm thử đổi ngày đặt phòng|Lập bảng ca kiểm thử theo thời hạn cho phép đổi ngày và theo hạng phòng, sau đó dùng Postman đối chiếu phí với kết quả trên giao diện.|Chuẩn bị đơn có hai khách và ghi rõ các bước tái hiện lỗi khi đổi ngày cho một khách.
+QA|Kiểm thử giỏ hàng có sản phẩm chờ nhập kho|Chuẩn bị dữ liệu cho giỏ hàng có một sản phẩm còn hàng và một sản phẩm đang chờ nhập kho, rồi kiểm tra thông báo hiển thị khi khách chọn giao chung.|Chạy Playwright với dữ liệu này và lưu ảnh màn hình khi tùy chọn giao riêng từng phần biến mất.
+QA|Kiểm thử tra cứu lịch bảo trì|Thử bộ lọc theo tòa nhà và tình trạng, bao gồm trường hợp giờ bắt đầu và kết thúc trùng nhau.|Dùng Postman kiểm tra phân trang. Ghi dữ liệu thử vào phiếu báo lỗi nếu số kết quả API trả về không khớp với giao diện.
+QA|Kiểm thử xác nhận đăng ký hội thảo|Dùng Playwright kiểm tra trạng thái nút xác nhận trong ba trường hợp còn chỗ, hết chỗ và người dùng đã đăng ký.|Thử mất kết nối sau khi gửi biểu mẫu, rồi đối chiếu thông báo trên web với trạng thái API trả về.
+WAREHOUSE|Sơ đồ khu tập kết hàng chờ xuất kho|Vẽ luồng di chuyển từ bàn đóng gói đến cửa xuất hàng, bố trí khu tập kết theo chuyến để tránh nhầm kiện.|Dùng dữ liệu thử về hai xe đến sát giờ để kiểm tra thời gian soạn hàng và chỉnh lại khu chờ.
+WAREHOUSE|Bảng theo dõi lô hàng có hạn sử dụng|Lập bảng Excel ghi mã lô, hạn dùng và vị trí, rồi thử hai thứ tự xuất theo ngày nhập và theo hạn dùng.|Mô phỏng một lô hàng bị rách tem để xác định bước nào cần giữ hàng chờ đối chiếu chứng từ.
+WAREHOUSE|Lịch xe tại ba cửa nhập hàng|Lập bảng khung giờ cho xe theo thiết bị bốc dỡ cần dùng và dành khung giờ cho chuyến ưu tiên.|Dùng lịch xe giả lập để thử các tình huống đổi cửa, giao đến muộn và thiếu người bốc dỡ.
+WAREHOUSE|Đối soát bảng kê theo ca|Thiết lập PivotTable để tổng hợp các kiện chưa được quét theo ca, mã hàng và vị trí.|Mô phỏng một kiện bị quét hai lần và kiểm tra số kiện sau khi loại bản ghi lặp.
+WAREHOUSE|Kiểm đếm hàng đang chuyển vị trí|Lập kế hoạch đếm theo dãy, đánh dấu các mã đang chuyển kho để nhóm soạn hàng không bị gián đoạn.|Đối chiếu phiếu kiểm kê với số liệu mô phỏng và đánh dấu trường hợp cần đếm lần hai trước khi điều chỉnh tồn kho.
+WAREHOUSE|Bảng bàn giao kiện chưa đủ chứng từ|Thiết kế mẫu theo dõi kiện thiếu phiếu, người tiếp nhận và thời điểm hẹn phản hồi.|Mô phỏng bàn giao giữa hai ca để kiểm tra ca sau xác định được các kiện đang chờ nhà vận chuyển bổ sung chứng từ.
+WAREHOUSE|Chuẩn hóa mã trên tem pallet|Chuẩn bị mẫu tem có mã gần giống nhau, thử quét khi pallet đã xếp lên kệ rồi ghi lại những vị trí khó quét mã.|Đối chiếu kết quả với phiếu điện tử và đề xuất kích thước tem dựa trên các lần quét thất bại.
+WAREHOUSE|Bảng tính sức chứa khu nhận hàng|Ghi kích thước pallet và vị trí trống vào bảng tính để tính sức chứa theo ngày.|Mô phỏng hai lô cồng kềnh đến cùng giờ rồi thử cách sắp xếp mà không chắn lối xe đẩy.
+JAVA|API đăng ký phòng tự học theo nhóm|Viết API cho người đại diện thêm thành viên trước giờ sử dụng phòng.|Dùng JUnit kiểm tra trường hợp thêm thành viên sau khi lịch đã bị hủy.
+JAVA|Tra cứu lịch bảo dưỡng xe giao hàng|Xây API tra lịch theo biển số và trạng thái bảo dưỡng.|Tạo dữ liệu xe có lịch bị dời để kiểm tra bộ lọc chỉ lấy lần hẹn còn hiệu lực.
+JAVA|Đồng bộ danh sách lớp từ tệp CSV|Dùng Spring Boot đọc từng dòng và trả báo cáo số dòng nhập lỗi.|Thử nhập lại tệp có mã lớp trùng và kiểm tra danh sách không bị nhân đôi.
+JAVA|API quản lý phiếu sửa chữa ký túc xá|Lưu lịch sử chuyển phiếu từ lễ tân sang kỹ thuật viên trong PostgreSQL.|Dùng MockMvc kiểm tra kỹ thuật viên chỉ cập nhật được phiếu mình phụ trách.
+JAVA|Đối soát tiền hoàn cho đơn giao thiếu|Lưu số tiền hoàn theo từng mặt hàng trong PostgreSQL.|Viết kiểm thử tích hợp cho đơn có hai lần hoàn một phần để kiểm tra số tiền còn được hoàn.
+JAVA|Theo dõi tủ nhận hàng tự phục vụ|Viết API tra ngăn tủ còn trống theo kích thước kiện hàng.|Dùng truy vấn PostgreSQL để kiểm tra ngăn tủ xuất hiện lại trong danh sách ngăn trống sau khi khách lấy hàng.
+JAVA|API đăng ký mượn thiết bị quay phim|Ghi lịch mượn theo mã thiết bị và loại trừ ngày đã đặt bảo trì.|Dùng JUnit kiểm tra lịch mượn qua đêm kết thúc đúng giờ bắt đầu bảo trì.
+JAVA|Tổng hợp số điện theo phòng trọ|Lưu chỉ số công tơ hằng tháng và tính mức sử dụng từ hai kỳ liên tiếp.|Thử dữ liệu có chỉ số nhập sai, kiểm tra hóa đơn được tính lại sau khi sửa.
+JAVA|Tra cứu đơn sửa quần áo theo cửa hàng|Viết API lọc đơn theo cửa hàng, ngày hẹn và trạng thái giao trả.|Dùng MockMvc kiểm tra bộ lọc ngày khi khách nhận đơn muộn hơn lịch hẹn.
+JAVA|Theo dõi lịch sử đổi điểm nhận hàng|Lưu điểm nhận cũ và mới khi khách đổi địa chỉ nhận kiện.|Dùng JUnit kiểm tra yêu cầu đổi điểm sau khi kiện đã được giao cho tài xế.
+QA|Kiểm thử đổi điểm nhận đơn sau khi thanh toán|Lập ca kiểm thử theo trạng thái đơn và giờ đóng cửa của điểm nhận.|Dùng Postman đối chiếu địa chỉ mới với dữ liệu trên trang xác nhận đơn.
+QA|Kiểm thử tải chứng từ giao nhận lên hệ thống|Thử tải lên một tệp PDF hợp lệ, một tệp sai định dạng và một tệp vượt giới hạn dung lượng.|Ghi nhận lỗi nếu tải lên thất bại mà giao diện vẫn báo đã lưu chứng từ.
+QA|Kiểm thử đổi địa chỉ trên đơn giao định kỳ|Dùng Playwright xác minh lần giao đã chốt vẫn giữ địa chỉ cũ.|Đối chiếu địa chỉ của lần giao kế tiếp giữa API và trang quản lý lịch giao.
+WAREHOUSE|Kiểm soát hàng trả về kho|Lập phiếu ghi lý do trả hàng và tình trạng bao bì khi nhận kiện.|Thử tách hàng còn nguyên tem khỏi hàng chờ kiểm tra để tránh đưa nhầm hàng vào lượng tồn có thể bán.
+WAREHOUSE|Bảng đối chiếu kiện thiếu khi bàn giao|Tạo bảng Excel đối chiếu mã kiện trên phiếu xuất với danh sách quét tại cửa kho.|Thử tình huống một kiện nằm nhầm ở cửa bên cạnh và ghi cách xử lý vào sổ ca.
+WAREHOUSE|Lịch kiểm kê kệ hàng bán nhanh|Lên lịch kiểm kê luân phiên từng dãy kệ vào những khung giờ ít phát sinh lượt lấy hàng.|Lập phiếu đếm lần hai cho mặt hàng có phát sinh xuất kho trong lúc kiểm.
+WAREHOUSE|Theo dõi hàng cần đổi tem theo lô|Lập danh sách vị trí và số lượng mặt hàng cần thay tem theo từng lô.|Quét thử tem mới tại chỗ và đánh dấu các kiện cần tạm giữ nếu mã không khớp với phiếu nhập kho.
+WAREHOUSE|Bảng dự trù vật tư đóng gói theo ca|Tính nhu cầu thùng và vật liệu chèn theo kích thước mặt hàng trong kế hoạch xuất.|Đối chiếu vật tư còn lại sau ca để điều chỉnh số lượng cấp cho ca kế tiếp.
+WAREHOUSE|Quy trình nhận pallet giao thiếu|Dùng phiếu nhập thử để ghi riêng số pallet thực nhận và số còn thiếu.|Mô phỏng chuyến bổ sung đến cuối ca và kiểm tra kho chỉ ghi nhận phần còn thiếu.
+WAREHOUSE|Sơ đồ lưu tạm hàng chờ kiểm chất lượng|Đánh dấu khu lưu tạm và lối di chuyển pallet trước khi chuyển vào kho chính.|Mô phỏng một ca nhận hàng để thực hành bàn giao lô có tem không đọc được.
+WAREHOUSE|Danh sách lấy hàng theo tuyến kệ|Sắp xếp phiếu lấy hàng theo thứ tự dãy và tầng để giảm lượt quay lại.|So sánh hai tuyến lấy hàng với cùng một danh sách và ghi các điểm dễ nhầm vị trí.
+WAREHOUSE|Bảng theo dõi hàng cồng kềnh chờ xuất|Ghi kích thước kiện, thiết bị bốc dỡ cần dùng và vị trí chờ theo chuyến.|Thử bố trí lại khi một xe đến trễ để hàng của chuyến sau vẫn chuyển ra được.
+WAREHOUSE|Đối chiếu tồn kho sau đổi đơn vị đóng gói|Lập bảng quy đổi giữa hộp lẻ, thùng và pallet cho từng mã hàng.|Thử một phiếu xuất ghi theo thùng nhưng kiểm đếm theo hộp để tìm nguyên nhân lệch tồn.
+WAREHOUSE|Bàn giao kho khi mất kết nối máy quét|Soạn phiếu ghi tạm cho các kiện đã kiểm khi máy quét mất kết nối.|Đối chiếu hồ sơ giấy với lượt quét sau khi kết nối lại để tránh ghi nhận hai lần.
+WAREHOUSE|Theo dõi chuyến nhập nguyên liệu cần làm mát|Ghi giờ xe đến, giờ mở thùng và thời điểm đưa lô vào khu mát.|Thử phân luồng cho hai xe đến trùng giờ để nhận trước những lô cần làm mát sớm.
+JAVA|API gia hạn thẻ thư viện|Lưu ngày hết hạn mới và người yêu cầu gia hạn trong PostgreSQL.|Dùng JUnit kiểm tra yêu cầu gia hạn khi thẻ đang bị khóa do sách quá hạn.
+JAVA|Đồng bộ giá bán theo từng cửa hàng|Nhận bảng giá theo mã cửa hàng và thời điểm bắt đầu áp dụng.|Thử gửi hai bản cập nhật sai thứ tự để giá mới không bị bản cũ ghi đè.
+JAVA|API chuyển ca hỗ trợ khách hàng|Ghi lại người nhận ca và danh sách phiếu hỗ trợ còn mở.|Dùng MockMvc kiểm tra việc từ chối bàn giao khi người nhận đã có ca trùng giờ.
+JAVA|Báo cáo tiền cọc khi trả thiết bị|Viết truy vấn tổng hợp tiền cọc đã nhận, đã hoàn và đang giữ theo hợp đồng.|Kiểm tra số liệu với trường hợp khách trả thiết bị thành nhiều đợt.
+JAVA|API đặt lịch sửa xe tại nhà|Tìm các khung giờ theo khu vực phục vụ và lịch của kỹ thuật viên.|Kiểm tra lịch còn trống sau khi kỹ thuật viên báo nghỉ đột xuất.
+JAVA|Theo dõi thời hạn phản hồi yêu cầu hỗ trợ|Tính thời hạn theo mức ưu tiên và giờ làm việc, rồi lưu ngày đến hạn cho từng yêu cầu.|Viết JUnit cho trường hợp yêu cầu được gửi ngay trước ngày nghỉ.
+JAVA|Quản lý phiên bản tài liệu hướng dẫn|Ghi lại người phát hành và ngày hiệu lực của từng bản tài liệu.|Dùng MockMvc kiểm tra người đọc chỉ thấy bản đang công bố.
+JAVA|API kiểm tra mã giảm giá lần đầu|Kiểm tra điều kiện dựa trên các đơn đã hoàn thành của tài khoản.|Thử hủy đơn đầu tiên và xác nhận người mua vẫn có thể dùng mã cho đơn tiếp theo.
+JAVA|Tạo bảng kê phí giao hàng theo tuyến|Dùng BigDecimal tổng hợp phí cơ bản và phụ phí cho mỗi chuyến.|Đối chiếu tổng tiền với bảng kê nguồn khi một chuyến giao bị hủy giữa chừng.
+JAVA|Gửi nhắc lịch nhận hồ sơ|Lưu trạng thái gửi theo mã lịch hẹn và loại thông báo.|Dùng WireMock mô phỏng cổng gửi lỗi rồi kiểm tra lần chạy lại không gửi trùng.
+JAVA|API quản lý chỗ đỗ xe theo tháng|Lưu thời gian giữ chỗ và lịch sử đổi biển số của người đăng ký.|Kiểm tra API từ chối hai đăng ký có cùng vị trí và thời gian hiệu lực.
+JAVA|Nhập bảng phân ca từ tệp Excel|Kiểm tra mã nhân viên và thời gian bắt đầu, kết thúc trước khi ghi vào PostgreSQL.|Xuất danh sách các dòng có ca chồng giờ để người lập lịch sửa lại.
+JAVA|Theo dõi hàng mượn giữa các chi nhánh|Ghi bên giao, bên nhận và số lượng đã xác nhận cho từng đợt chuyển.|Viết kiểm thử tích hợp cho trường hợp chi nhánh chỉ nhận được một phần hàng.
+JAVA|API ghi nhận ảnh trước khi bàn giao căn hộ|Lưu mã căn hộ và tên hạng mục cho từng ảnh trong biên bản.|Kiểm tra API trả đúng ảnh của lần bàn giao được chọn khi một căn có nhiều biên bản.
+JAVA|Thống kê lượt khách theo quầy dịch vụ|Tổng hợp số lượt phục vụ theo quầy và ngày từ dữ liệu xếp hàng.|Đối chiếu báo cáo với dữ liệu có trường hợp khách lấy số rồi rời hàng chờ để kiểm tra lượt đó không bị tính là đã phục vụ.
+JAVA|Tra cứu hóa đơn thuê chỗ làm việc|Xây API lọc hóa đơn theo kỳ thanh toán và khu vực thuê.|Dùng truy vấn PostgreSQL để kiểm tra số tiền còn phải trả sau hai lần thanh toán.
+JAVA|API đăng ký lịch giao hàng định kỳ|Lưu ngày giao lặp theo tuần và cho phép bỏ qua một lần giao.|Viết kiểm thử xác nhận các ngày còn lại vẫn giữ nguyên sau khi khách bỏ qua một lần giao trùng ngày nghỉ.
+JAVA|Tính phí trả sách quá hạn|Tách ngày giữ sách quá hạn khỏi những ngày thư viện đóng cửa.|Dùng JUnit kiểm tra trường hợp gia hạn đúng ngày đến hạn.
+JAVA|Tra cứu lịch đón học sinh|Trả lịch theo tuyến và ngày học, ưu tiên điểm đón đã được cập nhật.|Dùng MockMvc kiểm tra dữ liệu khi một tuyến được đổi điểm đón trong ngày.
+JAVA|API ghi nhận chênh lệch tiền mặt cuối ca|Lưu số tiền thực đếm theo ca và lý do sai lệch do thu ngân nhập.|Kiểm tra phiếu đã được duyệt chỉ có thể bổ sung ghi chú, giữ nguyên số tiền đã chốt.
+JAVA|Đồng bộ biên bản kiểm tra tài sản|Nhận dữ liệu từ ứng dụng di động theo mã biên bản và thời điểm cập nhật.|Dùng JUnit kiểm tra bản ghi gửi lại sau khi mất mạng vẫn gắn vào đúng tài sản.
+JAVA|API đăng ký suất ăn theo tuần|Lưu lựa chọn món và số lượng theo từng ngày làm việc.|Kiểm tra cơ sở bếp nhận đúng tổng số suất sau khi người dùng bỏ một ngày.
+JAVA|Theo dõi lịch thay linh kiện máy in|Lưu thông tin linh kiện theo máy và thời gian thay thế.|Tạo API trả danh sách máy sắp đến kỳ thay linh kiện theo lịch sử bảo trì.
+JAVA|API quản lý mã hàng thay thế|Lưu quan hệ giữa mã cũ và mã mới cùng thời điểm áp dụng.|Dùng JUnit kiểm tra mã thay thế chỉ có hiệu lực sau ngày đã công bố.
+QA|Kiểm thử đổi phương thức thanh toán|Lập ca cho đơn chưa thanh toán, đang xử lý và đã thu tiền.|Dùng Postman xác nhận đơn chỉ có một giao dịch thành công khi khách thử lại.
+QA|Kiểm thử phân quyền xem phiếu giao ca|So sánh quyền của nhân viên cùng ca, ca khác và quản lý.|Ghi kết quả khi một tài khoản mở liên kết phiếu ngoài phạm vi được cấp.
+QA|Kiểm thử nhập danh sách hàng từ Excel|Tạo tệp thử có dòng trùng, mã không tồn tại và cột bắt buộc bị thiếu.|Kiểm tra thông báo có nêu đúng dòng bị lỗi và lý do. Đối chiếu số mặt hàng đã nhập.
+QA|Kiểm thử lịch hẹn khi đổi múi giờ|Chạy Playwright với hai múi giờ trên trình duyệt để kiểm tra giờ hiển thị.|Đối chiếu thông báo xác nhận với giờ đã lưu khi lịch nằm gần nửa đêm.
+QA|Kiểm thử giao lại đơn sau lần giao thất bại|Chuẩn bị đơn thất bại do khách vắng mặt và do địa chỉ sai.|Kiểm tra lịch sử vẫn hiển thị lần thất bại sau khi tạo lịch giao mới.
+QA|Kiểm thử giỏ hàng khi giá vừa thay đổi|Chuẩn bị giỏ hàng trước lúc giá mới có hiệu lực, rồi thử thanh toán sau giờ đổi giá.|Đối chiếu số tiền ở bước xác nhận với số tiền giao dịch thực tế.
+QA|Kiểm thử nút lưu biểu mẫu khi mạng yếu|Dùng Chrome DevTools giới hạn tốc độ mạng và bấm lưu hai lần.|Đối chiếu số bản ghi được tạo với thông báo ứng dụng hiển thị.
+QA|Kiểm thử tải báo cáo theo bộ lọc|Tạo dữ liệu cho hai chi nhánh và hai kỳ báo cáo liền nhau.|So số dòng trong tệp tải xuống với kết quả trên giao diện sau khi lọc.
+QA|Kiểm thử đổi ca khi đã có người nhận|Chuẩn bị hai tài khoản cùng đăng ký nhận một ca còn trống.|Kiểm tra thông báo cho người nhận sau và xác nhận lịch chỉ ghi một người.
+QA|Kiểm thử đăng xuất trên thiết bị dùng chung|Đăng nhập lần lượt bằng hai tài khoản trên cùng trình duyệt.|Kiểm tra nút quay lại không làm hiện thông tin cá nhân của tài khoản trước.
+QA|Kiểm thử chọn hàng thay thế khi hết kho|Chuẩn bị mặt hàng có thể thay thế, hết hàng và giới hạn số lượng mua.|Đối chiếu tồn kho sau khi khách xác nhận hoặc từ chối mặt hàng thay thế.
+QA|Kiểm thử lịch giao khi ngày nhận là ngày nghỉ|Thiết lập một ngày nghỉ xen giữa hai ngày có lịch giao bình thường.|Kiểm tra lịch giao trong đơn và thông báo xác nhận có cùng hiển thị một ngày nhận hợp lệ hay không.
+QA|Kiểm thử cập nhật tệp đính kèm trên đơn|Thử thay tệp, xóa tệp và lưu lại đơn khi không có tệp đính kèm.|Kiểm tra danh sách tệp vẫn đúng sau khi tải lại trang và đăng nhập lại.
+QA|Kiểm thử khóa mã hàng đã ngừng bán|Dùng Postman cập nhật trạng thái mặt hàng đang nằm trong giỏ.|Kiểm tra trang danh mục ẩn mặt hàng và giỏ thông báo đúng khi khách quay lại.
+QA|Kiểm thử tra cứu khi tên có dấu tiếng Việt|Chuẩn bị tên giống nhau về chữ cái nhưng khác dấu và khoảng trắng.|Đối chiếu thứ tự kết quả giữa tìm đầy đủ và tìm bằng một phần tên.
+QA|Kiểm thử chỉnh đơn sau khi chốt kho|Chuẩn bị hai đơn giống nhau, một đơn trước và một đơn sau mốc chốt kho.|Kiểm tra nút chỉnh sửa, thông báo lỗi và dữ liệu phiếu xuất của cả hai đơn.
+QA|Kiểm thử hủy lịch và hoàn tiền cọc|Lập ca cho khách hủy trước hạn, sau hạn và đặt lại ngay sau khi hủy.|Đối chiếu khoản hoàn trong API với lịch sử hiển thị cho khách.
+QA|Kiểm thử nhắc lịch cho khách đổi email|Thử đổi email sau khi lịch nhắc đã được lập và trước giờ gửi.|Đối chiếu nhật ký gửi để xác nhận thông báo đến đúng địa chỉ mới.
+WAREHOUSE|Sắp khu tiếp nhận theo thứ tự xe đến|Đánh dấu vị trí chờ cho xe đã có lịch và xe đến sớm.|Dùng lịch xe giả lập để kiểm tra luồng di chuyển khi hai xe đến cùng cửa.
+WAREHOUSE|Kiểm đếm hàng lẻ sau khi tách thùng|Tạo phiếu theo dõi số nguyên thùng và số đơn vị lẻ theo mã hàng.|Đối chiếu tồn cuối ca khi hai phiếu xuất cùng dùng hàng từ một thùng đã mở.
+WAREHOUSE|Theo dõi vật tư thu hồi từ chuyến giao|Ghi số khay, thùng nhựa và pallet tài xế mang về theo từng tuyến.|Đối chiếu số vật tư thu hồi với số đã giao để xác định điểm còn giữ vật tư.
+WAREHOUSE|Bảng ưu tiên soạn đơn theo giờ xe chạy|Xếp phiếu soạn theo giờ xe rời kho và đánh dấu đơn còn thiếu hàng.|Thử đổi thứ tự soạn khi một chuyến bị dời và một chuyến cần đi sớm.
+WAREHOUSE|Đối chiếu đơn giao bù với phiếu xuất gốc|Gắn đơn giao bù với mã phiếu thiếu hàng và với từng mặt hàng cần giao tiếp.|Thử một đơn giao bù thành hai đợt và kiểm số lượng còn phải xuất.
+WAREHOUSE|Kiểm tra tem niêm phong trước khi xuất kho|Lập danh sách số niêm phong theo kiện và cửa xuất hàng.|Thử xử lý tình huống số niêm phong trên kiện không khớp với phiếu bàn giao.
+WAREHOUSE|Bố trí hàng nặng ở tầng kệ thấp|Tổng hợp trọng lượng và kích thước kiện để phân vị trí lưu kho.|Đối chiếu phương án với tải trọng từng tầng và lối di chuyển xe nâng.
+WAREHOUSE|Giao ca khi đơn mới soạn được một phần|Lập phiếu ghi rõ mặt hàng đã lấy, chưa lấy và vị trí xe hàng đang chờ.|Thử bàn giao khi ca sau cần bổ sung một kiện có mã gần giống.
+WAREHOUSE|Bảng kiểm dụng cụ trước ca nhận hàng|Lập danh sách máy quét, cân và xe đẩy theo từng cửa nhập.|Thử phân công lại thiết bị khi cân ở cửa có chuyến đầu bị hỏng.
+WAREHOUSE|Theo dõi lô hàng chờ trả nhà cung cấp|Ghi lý do trả, số lượng và thời hạn nhà cung cấp đến lấy.|So phiếu trả với số hàng tại khu lưu tạm khi chuyến lấy hàng bị dời.
+WAREHOUSE|Đối chiếu số kiện theo túi gom hàng|Lập bảng tra cứu các kiện nhỏ theo mã túi gom.|Thử mở lại một túi đóng nhầm và kiểm tra bảng kê sau khi đổi kiện.
+WAREHOUSE|Bảng theo dõi pallet rỗng theo khu vực|Ghi số pallet còn dùng được tại cửa nhập, khu soạn và cửa xuất.|Thử điều chuyển pallet trước giờ cao điểm theo số chuyến đã đặt lịch.
+WAREHOUSE|Kiểm tra vị trí kho trước khi đổi sơ đồ kệ|Ghi vị trí cũ và mới của từng mã hàng trong kế hoạch dời kệ.|Thử tra một mã vừa chuyển vị trí để kiểm tra phiếu soạn dẫn đến đúng kệ.
+WAREHOUSE|Điều phối hàng giao thẳng qua kho|Đánh dấu các lô có thể đưa từ cửa nhập sang cửa xuất ngay sau kiểm đếm.|Thử xử lý chuyến xuất đến muộn mà khu tập kết chỉ còn một vị trí trống.
+WAREHOUSE|Đối chiếu khối lượng khi nhập hàng đóng bao|Ghi khối lượng cả bì và khối lượng bao bì theo từng mã lô.|Thử xử lý lô có một bao thiếu khối lượng và ghi rõ cách tạm giữ bao đó trên phiếu nhận hàng.
+STORE-LEAD|Xếp ca cuối tuần theo lượng khách|Tổng hợp số giao dịch theo giờ từ báo cáo POS để xác định lúc quầy đông.|Thử điều chuyển một nhân viên từ kiểm hàng sang hỗ trợ khách và ghi cách bàn giao phần việc còn lại.
+STORE-LEAD|Hướng dẫn nhân viên mới đổi trả tại quầy|Soạn ba tình huống theo tình trạng hàng và bằng chứng mua hàng.|Dùng phiếu xác nhận giả lập để hướng dẫn khi nào cần quản lý duyệt.
+STORE-LEAD|Theo dõi hàng thiếu trên kệ sau khuyến mãi|Lập bảng ghi thời điểm hết hàng và số lượng còn trong kho.|Thử thay khung giờ bổ sung kệ cho hai mặt hàng bán nhanh và đối chiếu số lần thiếu.
+CASHIER-LEAD|Đối chiếu tiền mặt sau ca đông khách|Lập bảng kiểm theo mệnh giá và so số thực đếm với báo cáo POS.|Thử ca có tiền lẻ bổ sung giữa ca để kiểm tra khoản này được ghi nhận đúng.
+CASHIER-LEAD|Bàn giao giao dịch thẻ chưa xác nhận|Tách giao dịch chưa rõ kết quả khỏi khoản đã thu trên phiếu bàn giao.|Mô phỏng trường hợp khách quay lại và hướng dẫn tra giao dịch trước khi thu lần nữa.
+CASHIER-LEAD|Kiểm tra hoàn tiền theo từng phương thức|Dùng đơn thử có cả thẻ và tiền mặt để lập bảng đối chiếu khoản hoàn.|Ghi trường hợp cần quản lý xác nhận khi khoản hoàn chỉ áp dụng cho một mặt hàng.
+MERCHANDISING|Thử bố cục kệ cho nhóm đồ bếp nhỏ|Vẽ sơ đồ kệ theo kích thước sản phẩm và vị trí tem giá.|Dùng danh sách hàng mẫu để kiểm tra mặt hàng bán nhanh vẫn dễ lấy và dễ bổ sung.
+MERCHANDISING|Kiểm tra tem giá sau khi kết thúc ưu đãi|Lập danh sách mã hàng theo giờ đổi giá và vị trí kệ.|Đối chiếu giá trên tem với POS rồi ghi riêng các điểm còn dùng tem cũ.
+MERCHANDISING|Bổ sung hàng trưng bày theo sức chứa kệ|Đếm số sản phẩm vừa mỗi tầng kệ và ghi mức cần bổ sung.|Thử bảng Excel với hai kích cỡ bao bì để tránh đặt nhiều hơn chỗ trưng bày.
+PRODUCTION-ENGINEER|So sánh thời gian gá chi tiết trước và sau khi đổi chốt|Bấm giờ từng bước trên hai lượt chạy thử dùng cùng loại phôi.|Dùng biểu đồ để xem thời gian giảm ở bước nào và kiểm lại kích thước bằng thước cặp.
+PRODUCTION-ENGINEER|Theo dõi kích thước lỗ sau khi thay dao|Đọc dung sai trên bản vẽ và lấy mẫu ở đầu, giữa và cuối lô.|Ghi biểu đồ số đo để xác định thời điểm cần kiểm lại dao trước khi tiếp tục gia công.
+PRODUCTION-ENGINEER|Khảo sát thời gian chờ giữa hai công đoạn|Ghi giờ lô hàng rời máy và giờ được nhận ở bước kiểm tra.|So hai cách gom lô chạy thử để xem cách nào giảm hàng chờ mà vẫn truy được từng lô.
+PRODUCTION-LEAD|Bàn giao chi tiết chờ làm lại giữa hai ca|Lập bảng ghi nguyên nhân, mã lô và số chi tiết đã kiểm lại.|Mô phỏng ca sau nhận hai lô cùng mã sản phẩm để kiểm tra nhận đúng lô cần xử lý.
+PRODUCTION-LEAD|Phân người khi công đoạn cuối bị ùn hàng|Ghi sản lượng và số chi tiết đang chờ theo từng giờ.|Thử chuyển người từ công đoạn đã xong lệnh sang hỗ trợ đóng gói và theo dõi lượng hàng chờ.
+PRODUCTION-LEAD|Theo dõi sản lượng khi đổi mã hàng giữa ca|Chia bảng sản lượng theo lệnh sản xuất và giờ bắt đầu mỗi đợt.|Mô phỏng ca có phần hàng làm lại từ lệnh cũ để kiểm tra tổng cuối ca không bị tính hai lần.
+MAINTENANCE|Theo dõi dấu hiệu quá nhiệt ở động cơ|Lập mẫu nhật ký ghi nhiệt độ quan sát, giờ chạy và tải của thiết bị.|Đối chiếu hai lần đo trên mô hình để xác định dữ liệu cần báo cho kỹ thuật viên phụ trách.
+MAINTENANCE|Bàn giao lịch bôi trơn thiết bị|Lập danh sách điểm bôi trơn, lịch dừng máy và người xác nhận đã thực hiện.|Chạy thử lịch với một máy chưa bàn giao để kiểm tra công việc được chuyển sang ca phù hợp.
+MAINTENANCE|Tra mã phụ tùng theo hồ sơ sửa chữa|Lập bảng đối chiếu mã phụ tùng với thiết bị và phiếu thay gần nhất.|Thử tra hai mã gần giống để ghi rõ vị trí cần kiểm lại trước khi lấy vật tư.
+FOOD-QC|Kiểm tra độ kín hộp trước khi xuất bếp|Lập phiếu lấy mẫu theo mã mẻ và giờ đóng hộp.|Thử ghi trường hợp phát hiện hộp hở để ca sau xác định đúng số lượng cần giữ riêng.
+FOOD-QC|Đối chiếu nhãn dị ứng với danh sách món|So thông tin trên nhãn thử với bảng thành phần đã duyệt của từng món.|Ghi lại bước báo người phụ trách khi một món đổi nguyên liệu nhưng tem chưa cập nhật.
+FOOD-QC|Theo dõi nhiệt độ khi bàn giao suất ăn|Tạo bảng ghi giờ đo, mã mẻ và điểm bàn giao từng khay.|Thử tình huống một khay đến muộn để kiểm tra phiếu vẫn ghi được lần đo cần đối chiếu.
+PACKAGING-DESIGN|Dàn nhãn gói gia vị trên hai cỡ túi|Dùng Illustrator tách đường bế và sắp nội dung theo từng kích thước túi.|In thử ở kích thước thật để kiểm tra cỡ chữ hướng dẫn và khoảng cách tới mép cắt.
+PACKAGING-DESIGN|Bộ nhãn phân biệt hương vị trên cùng kệ|Thiết kế màu nhận diện và giữ các thông tin bắt buộc ở cùng vị trí.|So bản in thử CMYK dưới ánh sáng cửa hàng để kiểm chữ nhỏ vẫn dễ đọc.
+PACKAGING-DESIGN|Chỉnh bố cục mã vạch cho hộp giấy gấp|Đặt mã vạch cách nếp gấp và đánh dấu vùng trống quanh mã vạch trong tệp Illustrator.|In mẫu và thử quét trước, sau khi gấp hộp để chọn vị trí ổn định hơn.
+UTILITY-TECH|Nhật ký mức nước trên mô hình bồn cấp|Đọc sơ đồ và ghi số đo mức nước ở từng lần chạy mô phỏng.|Tập báo người hướng dẫn khi hai lần đọc liên tiếp cao hơn mức đánh dấu.
+UTILITY-TECH|Bảng kiểm tra đồng hồ điện tại khu bếp|Đánh dấu vị trí đồng hồ trên sơ đồ thực hành và ghi chỉ số theo khung giờ.|Đối chiếu hai đồng hồ có mã gần giống để bổ sung cột nhận diện vị trí.
+UTILITY-TECH|Mẫu phiếu báo sự cố ở khu rửa|Ghi vị trí, thời điểm phát hiện và tình trạng quan sát qua một ca mô phỏng.|Thử bàn giao phiếu để người nhận phân biệt nơi cần kiểm tra lại và nơi đã có lịch xử lý.
+PROCUREMENT|So sánh báo giá trái cây theo tỷ lệ đạt chuẩn|Lập bảng Excel tính chi phí theo số lượng nhận được sau khi loại phần không đạt.|Thử hai phương án giao hàng để so cả tiền vận chuyển và điều kiện đổi trả.
+PROCUREMENT|Bảng dự kiến thiếu hàng vào cuối mùa|Đối chiếu lượng đã đặt với lịch giao dự kiến của từng nhà cung cấp.|Mô phỏng một nhà cung cấp giao thiếu và đánh dấu lượng cần tìm nguồn thay thế.
+PROCUREMENT|Theo dõi thời hạn xác nhận lượng giao mỗi tuần|Ghi ngày chốt lượng, ngày giao và đầu mối xác nhận theo từng điểm gom.|Thử hai chuyến đổi lịch để kiểm tra bảng vẫn thể hiện đúng số lượng đã cam kết.
+FIELD-SALES|Lập tuyến giao mẫu cho cửa hàng mới|Xếp các điểm ghé theo địa bàn và khung giờ cửa hàng có người nhận.|Ghi quy cách khách muốn thử và hẹn thời điểm hỏi lại sau lần giao đầu tiên.
+FIELD-SALES|Theo dõi đơn định kỳ của cửa hàng thực phẩm|Tạo bảng ghi lượng đặt, ngày giao và mặt hàng khách thường đặt thêm.|Thử cập nhật một tuần có ngày nghỉ để tránh xác nhận giao vào lúc cửa hàng đóng cửa.
+FIELD-SALES|Tổng hợp phản hồi về quy cách đóng gói|Phân nhóm ý kiến về trọng lượng, kích cỡ sọt và tình trạng khi nhận.|Dùng ảnh và mã chuyến để trao đổi với kho về thay đổi cho các đơn sau.
+PRODUCE-QC|Bảng kiểm dập hỏng khi nhận rau lá|Lấy mẫu từ các sọt ở nhiều vị trí và ghi số lượng dập theo mã lô.|Thử bàn giao một lô chờ kiểm lại để đội kho biết vị trí và lý do tạm giữ.
+PRODUCE-QC|Đối chiếu nhãn lô sau khi tách sọt|Ghi mã nguồn, mã sọt mới và điểm gom trên phiếu thực hành.|Dùng dữ liệu hai lô gần giống nhau để kiểm khả năng truy ngược về đúng chuyến.
+PRODUCE-QC|Theo dõi nhiệt độ nông sản từ lúc dỡ xe|Lập phiếu ghi thời điểm mở cửa xe, nhiệt độ mẫu và khu vực chờ.|Thử tình huống hai lô đến sát giờ để phân biệt lô cần chuyển ngay vào khu mát.
+HOUSEKEEPING|Bàn giao phòng chờ bổ sung đồ vải|Dùng ca thực hành để ghi số phòng, loại đồ vải và số lượng còn thiếu.|Thử cập nhật bảng điều phối khi phòng đã dọn xong nhưng chưa đủ đồ để đón khách.
+HOUSEKEEPING|Kiểm tra vật dụng trước khi mở phòng|Lập danh sách vật dụng theo hạng phòng và tập đánh dấu món thiếu.|Báo thiết bị hỏng qua bảng điều phối mô phỏng để lễ tân theo dõi trước lúc xếp phòng.
+HOUSEKEEPING|Thực hành xử lý đồ khách để quên|Ghi số phòng, vị trí và giờ tìm thấy đồ trên phiếu bàn giao.|Thử đối chiếu với sổ tiếp nhận khi đồ được chuyển khỏi phòng vào cuối ca.
+BARTENDER|Chuẩn bị nguyên liệu cho ca đông khách|Tính lượng nguyên liệu theo ba món dự kiến bán và chuẩn bị theo mẻ nhỏ.|Ghi lượng còn lại sau ca mô phỏng để điều chỉnh mức chuẩn bị cho ca sau.
+BARTENDER|Thử thực đơn đồ uống ít đường|Pha hai mức đường theo cùng một công thức và ghi định lượng từng cốc.|Pha lại theo phiếu gọi món để kiểm tra hương vị giữa các lần pha có nhất quán hay không.
+BARTENDER|Bàn giao chai nguyên liệu đang dùng|Ghi ngày mở và lượng còn lại của các chai ở quầy.|Thử đọc lại phiếu bàn giao khi một món tạm hết nguyên liệu và cần báo nhân viên phục vụ.
+COOK|Chuẩn bị bữa sáng cho đoàn đến sớm|Chia khẩu phần theo số khách dự kiến và lập thứ tự sơ chế cho tổ bếp.|Thử dời giờ phục vụ để xác định món nào cần nấu trước và món nào làm sát giờ.
+COOK|Theo dõi các mẻ món nóng trong giờ cao điểm|Lập bảng ghi giờ nấu, giờ đưa món ra quầy và số phần còn lại.|Thử phân công lại người phụ trách khi hai món cùng cần bổ sung.
+COOK|Bàn giao nguyên liệu sơ chế giữa hai ca bếp|Ghi số lượng đã sơ chế, mã mẻ và món dự kiến sử dụng.|Mô phỏng ca sau cần đổi thứ tự lên món và kiểm tra nguyên liệu được dùng đúng kế hoạch.
+GUEST-RELATIONS|Tiếp nhận phản ánh về tiếng ồn ban đêm|Thực hành ghi số phòng, thời điểm và khung giờ khách muốn nhận phản hồi.|Soạn lời cập nhật ngắn bằng tiếng Anh sau khi bộ phận trực kiểm tra.
+GUEST-RELATIONS|Hỗ trợ khách đến trước giờ nhận phòng|Lập bảng tình trạng phòng và thời gian buồng phòng dự kiến hoàn thành.|Thử giải thích lựa chọn gửi hành lý và hẹn giờ cập nhật bằng tiếng Anh.
+GUEST-RELATIONS|Bàn giao yêu cầu hỗ trợ cho khách theo đoàn|Tách yêu cầu cần xử lý trong ngày khỏi các yêu cầu có hẹn vào hôm sau.|Dùng nhật ký lễ tân mô phỏng để ca sau biết khách nào đang chờ phản hồi.
+RESERVATIONS|Đối chiếu số phòng cho đoàn đổi ngày đến|Cập nhật bảng giữ phòng theo từng hạng và số khách sửa đổi.|Thử gửi lịch mới cho lễ tân khi một phần đoàn vẫn đến theo lịch cũ.
+RESERVATIONS|Theo dõi phòng giữ chỗ sắp hết hạn|Lập bảng ghi ngày hết hạn giữ phòng, đơn vị đặt và tình trạng tiền cọc.|Thử xử lý đặt phòng chưa xác nhận để lễ tân biết khi nào có thể mở bán lại.
+RESERVATIONS|Tính phí khi khách hủy một phần đặt phòng|Đối chiếu chính sách giá với ngày hủy và các hạng phòng trong xác nhận đặt.|Thử lập xác nhận mới cho số phòng còn giữ và ghi số tiền cần hoàn.
+BUILDING-MANAGER|Điều phối yêu cầu bảo trì theo mức ảnh hưởng|Lập bảng theo dõi thời hạn, khu vực và nhà thầu phụ trách từng yêu cầu.|Thử sắp thứ tự xử lý khi hai tầng có sự cố cùng lúc và chỉ có một đội trực.
+BUILDING-MANAGER|Bàn giao danh sách bảo trì khi đổi nhà thầu|Tổng hợp các hạng mục còn mở, hồ sơ nghiệm thu và đầu mối từng bên.|Mô phỏng một yêu cầu khẩn trong tuần bàn giao để kiểm tra đội trực xác định đúng người phụ trách.
+BUILDING-MANAGER|Đối chiếu chi phí sửa chữa theo khu vực|Nhóm phiếu sửa chữa theo tầng và phân loại công việc phát sinh.|So chi phí thực tế với kế hoạch tháng để xác định hạng mục cần trao đổi lại với nhà thầu.
+BUILDING-TECH|Theo dõi chỉ số nước bất thường cuối ca|Lập bảng ghi mã đồng hồ, tầng và chỉ số theo khung giờ.|Đối chiếu hai lần ghi liền nhau để đánh dấu điểm cần kỹ thuật viên ca sau kiểm tra lại.
+BUILDING-TECH|Kiểm tra lịch bảo trì quạt thông gió|Đọc nhật ký thiết bị và đánh dấu các quạt chưa có xác nhận đã kiểm tra theo lịch.|Thử cập nhật thông tin bàn giao khi lịch nhà thầu thay đổi trong ngày.
+BUILDING-TECH|Lập sơ đồ tuyến trực qua các tầng kỹ thuật|Ghi mã tủ và đồng hồ vào sơ đồ để tránh nhầm các điểm có thiết bị giống nhau.|Mô phỏng một điểm không vào được và ghi lý do vào sổ theo dõi của ca trực.
+LOBBY-RECEPTION|Xác nhận lịch khách khi người tiếp đón đổi giờ|Lập bảng lễ tân ghi người liên hệ và giờ hẹn đã thay đổi.|Thử thông báo cho khách và cập nhật lại phiếu cấp thẻ trước khi giao ca.
+LOBBY-RECEPTION|Theo dõi thẻ khách khi nhiều đoàn đến cùng lúc|Mô phỏng danh sách khách của hai đơn vị thuê trên cùng tầng.|Đối chiếu số thẻ cấp và thu theo từng đơn vị để phát hiện thẻ chưa trả.
+LOBBY-RECEPTION|Hướng dẫn khách đến khu vực chờ|Chuẩn bị sơ đồ sảnh và tập giải thích đường đi cho khách có lịch hẹn.|Ghi lại trường hợp cần liên hệ người tiếp đón khi khách đã đến nhưng lịch chưa xác nhận.
+CLEANING-LEAD|Sắp lịch vệ sinh sảnh vào giờ cao điểm|Xếp lại khung giờ lau sàn theo lượt khách và thời gian dừng thang máy.|Ghi và bàn giao vị trí sàn còn ướt để ca sau đặt biển cảnh báo và kiểm tra lại.
+CLEANING-LEAD|Kiểm tra vật tư vệ sinh theo tầng|Lập bảng ghi định mức, số lượng đã cấp và vật tư còn lại trong ca.|Thử phân bổ bổ sung khi hai khu vệ sinh cùng cần vật tư vào cuối ngày.
+CLEANING-LEAD|Theo dõi hạng mục cần vệ sinh lại sau mưa|Đánh dấu các cửa ra vào thường đọng nước và phân công người kiểm tra.|Dùng bảng giao ca ghi khu vực đã lau và giờ cần quay lại.
+BUILDING-ENGINEER|Khảo sát vị trí thấm tại hành lang|Đối chiếu vị trí vết ẩm với bản vẽ và ghi kích thước theo từng lần khảo sát.|Lập danh sách điểm cần kiểm tra lại sau mưa để đối chiếu với phương án sửa.
+BUILDING-ENGINEER|Đối chiếu khối lượng sửa gạch nền|Đọc biên bản hiện trạng và đo diện tích từng khu vực nhà thầu bàn giao.|Ghi rõ phần còn chờ sửa để kiểm tra lại khi nghiệm thu đợt sau.
+BUILDING-ENGINEER|Theo dõi hạng mục sửa chữa trong thời hạn bảo hành|Ghi vị trí, ngày bàn giao và điều kiện bảo hành từ hồ sơ nghiệm thu.|Thử lập phiếu khi một lỗi lặp lại để xác định hạng mục và đơn vị cần liên hệ.
