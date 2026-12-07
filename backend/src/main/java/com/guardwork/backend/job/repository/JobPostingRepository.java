@@ -191,4 +191,16 @@ public interface JobPostingRepository
   List<Long> searchPublicJobIdsForCompanies(
       @Param("companyIds") List<Long> companyIds,
       @Param("now") Instant now);
+
+  /** Keeps only the requested postings that still satisfy the public visibility boundary. */
+  @Query(
+      value =
+          "SELECT jp.id"
+              + PUBLIC_POSTING_FROM
+              + "AND jp.id IN (:jobIds) "
+              + "ORDER BY jp.id ASC",
+      nativeQuery = true)
+  List<Long> filterPublicJobIds(
+      @Param("jobIds") List<Long> jobIds,
+      @Param("now") Instant now);
 }
