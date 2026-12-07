@@ -115,6 +115,7 @@ class CandidateProfileServiceTest {
                     "Jane", "Doe",
                     " 0901234567 ",
                     "https://example.com/avatar.png",
+                    null,
                     List.of("Java", "Spring"),
                     List.of(new ExperienceEntry("Acme", "Dev", "2020-01", "2021-01", "Did stuff")),
                     List.of(new EducationEntry("Uni", "BSc", "2015", "2019", "CS")),
@@ -145,6 +146,7 @@ class CandidateProfileServiceTest {
                     "John", "Doe",
                     null,
                     null,
+                    null,
                     List.of("Java", "  java  ", "", "Spring", "Java"),
                     null,
                     null,
@@ -156,6 +158,39 @@ class CandidateProfileServiceTest {
         }
 
         @Test
+        void storesTheTrimmedIntroductionAndClearsItWhenBlank() {
+            when(userRepository.findByIdForUpdate(user.getId())).thenReturn(Optional.of(user));
+            when(profileRepository.findByUserId(user.getId())).thenReturn(Optional.of(profile));
+            when(profileRepository.save(any(CandidateProfile.class))).thenAnswer(i -> i.getArgument(0));
+
+            UpdateCandidateProfileRequest request = new UpdateCandidateProfileRequest(
+                    "John", "Doe",
+                    null,
+                    null,
+                    "  Six years building hiring systems.  ",
+                    null,
+                    null,
+                    null,
+                    null
+            );
+            assertEquals(
+                    "Six years building hiring systems.",
+                    service.updateProfile(user.getId(), request).getAbout());
+
+            UpdateCandidateProfileRequest blank = new UpdateCandidateProfileRequest(
+                    "John", "Doe",
+                    null,
+                    null,
+                    "   ",
+                    null,
+                    null,
+                    null,
+                    null
+            );
+            assertNull(service.updateProfile(user.getId(), blank).getAbout());
+        }
+
+        @Test
         void createsSkeletonWhenProfileMissing() {
             when(userRepository.findByIdForUpdate(user.getId())).thenReturn(Optional.of(user));
             when(profileRepository.findByUserId(user.getId())).thenReturn(Optional.empty());
@@ -163,6 +198,7 @@ class CandidateProfileServiceTest {
 
             UpdateCandidateProfileRequest request = new UpdateCandidateProfileRequest(
                     "John", "Doe",
+                    null,
                     null,
                     null,
                     null,
@@ -185,6 +221,7 @@ class CandidateProfileServiceTest {
                     "John", "Doe",
                     null,
                     null,
+                    null,
                     List.of(longSkill),
                     null,
                     null,
@@ -205,6 +242,7 @@ class CandidateProfileServiceTest {
                     .mapToObj(i -> "Skill" + i).toList();
             UpdateCandidateProfileRequest request = new UpdateCandidateProfileRequest(
                     "John", "Doe",
+                    null,
                     null,
                     null,
                     many,

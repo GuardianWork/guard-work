@@ -58,6 +58,10 @@ public class CandidateProfileService {
         if (request.avatarUrl() != null) {
             profile.setAvatarUrl(request.avatarUrl());
         }
+        if (request.about() != null) {
+            String about = request.about().trim();
+            profile.setAbout(about.isEmpty() ? null : about);
+        }
         if (request.isPublic() != null) {
             profile.setPublic(request.isPublic());
         }
