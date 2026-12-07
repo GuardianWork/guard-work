@@ -77,7 +77,7 @@ class SavedJobServiceTest {
                 assertThrows(AppException.class, () -> service.save(1L, 42L));
 
         assertEquals(ErrorCode.JOB_NOT_FOUND, error.getErrorCode());
-        verify(savedJobs, never()).save(any());
+        verify(savedJobs, never()).insertIfAbsent(any(), any(), any());
     }
 
     @Test
@@ -96,21 +96,25 @@ class SavedJobServiceTest {
 
         assertTrue(response.available());
         assertEquals(detail, response.job());
+        verify(savedJobs).insertIfAbsent(profile.getId(), 42L, Instant.parse("2026-12-06T00:00:00Z"));
         verify(savedJobs, never()).save(any());
     }
 
     @Test
     void saveStampsNewRowsWithTheServiceClock() {
         when(jobSearch.isPublicJob(42L)).thenReturn(true);
+        SavedJob created = new SavedJob();
+        created.setJobId(42L);
+        created.setCandidateId(profile.getId());
+        created.setSavedAt(Instant.parse("2026-12-06T00:00:00Z"));
         when(savedJobs.findByCandidateIdAndJobId(profile.getId(), 42L))
-                .thenReturn(Optional.empty());
-        when(savedJobs.save(any(SavedJob.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+                .thenReturn(Optional.of(created));
         when(jobSearch.publicDetailsForIds(List.of(42L))).thenReturn(Map.of(42L, detail(42L)));
 
         SavedJobResponse response = service.save(1L, 42L);
 
         assertEquals(Instant.parse("2026-12-06T00:00:00Z"), response.savedAt());
+        verify(savedJobs).insertIfAbsent(profile.getId(), 42L, Instant.parse("2026-12-06T00:00:00Z"));
     }
 
     @Test

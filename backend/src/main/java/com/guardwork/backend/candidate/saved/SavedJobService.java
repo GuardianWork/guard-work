@@ -52,14 +52,9 @@ public class SavedJobService {
         if (!jobSearch.isPublicJob(jobId)) {
             throw new AppException(ErrorCode.JOB_NOT_FOUND);
         }
+        savedJobs.insertIfAbsent(candidateId, jobId, Instant.now(clock));
         SavedJob row = savedJobs.findByCandidateIdAndJobId(candidateId, jobId)
-                .orElseGet(() -> {
-                    SavedJob created = new SavedJob();
-                    created.setCandidateId(candidateId);
-                    created.setJobId(jobId);
-                    created.setSavedAt(Instant.now(clock));
-                    return savedJobs.save(created);
-                });
+                .orElseThrow(() -> new IllegalStateException("Saved job insert did not persist"));
         return toResponse(row, jobSearch.publicDetailsForIds(List.of(jobId)).get(jobId));
     }
 
