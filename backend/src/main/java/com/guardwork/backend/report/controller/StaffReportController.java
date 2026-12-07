@@ -3,7 +3,10 @@ package com.guardwork.backend.report.controller;
 import com.guardwork.backend.auth.security.UserPrincipal;
 import com.guardwork.backend.common.*;
 import com.guardwork.backend.report.dto.ReportResponse.*;
+import com.guardwork.backend.report.dto.UpdateReportStatusRequest;
 import com.guardwork.backend.report.service.UserReportService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +30,13 @@ public class StaffReportController {
   @GetMapping("/{id}")
   public ApiResponse<Detail> detail(@AuthenticationPrincipal UserPrincipal actor, @PathVariable Long id) {
     return ApiResponse.ok(reports.detail(actor.getId(), id));
+  }
+
+  @PatchMapping("/{id}")
+  public ApiResponse<Detail> update(@AuthenticationPrincipal UserPrincipal actor, @PathVariable Long id,
+      @Valid @RequestBody UpdateReportStatusRequest request, HttpServletRequest http) {
+    return ApiResponse.ok(reports.updateStatus(actor.getId(), id, request,
+        http.getRemoteAddr(), http.getHeader("User-Agent")));
   }
 
   @GetMapping("/{id}/evidence/{evidenceId}")

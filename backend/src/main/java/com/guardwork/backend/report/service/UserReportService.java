@@ -11,6 +11,7 @@ import com.guardwork.backend.company.model.Company;
 import com.guardwork.backend.staff.repository.AccountBanRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.guardwork.backend.report.dto.ReportResponse.*;
+import com.guardwork.backend.report.dto.UpdateReportStatusRequest;
 import com.guardwork.backend.report.model.UserReport;
 import com.guardwork.backend.report.repository.UserReportRepository;
 import com.guardwork.backend.report.repository.ReportEvidenceRepository;
@@ -107,7 +108,30 @@ public class UserReportService {
   @Transactional(readOnly = true)
   public Detail detail(Long actor, Long id) {
     requireActor(actor, "STAFF", false);
+    return detail(find(id));
+  }
+
+  @Transactional
+  public Detail updateStatus(Long actor, Long id, UpdateReportStatusRequest request,
+      String ip, String agent) {
+    requireActor(actor, "STAFF", false);
+    if (request == null || !Set.of("IN_REVIEW", "RESOLVED", "REJECTED").contains(request.status()))
+      throw invalid();
     UserReport report = find(id);
+    String outcome = request.processingOutcome() == null ? null : request.processingOutcome().strip();
+    if (outcome != null && outcome.isEmpty()) outcome = null;
+    if (outcome != null && outcome.codePointCount(0, outcome.length()) > 2000) throw invalid();
+    String before = report.getStatus();
+    report.setStatus(request.status());
+    if (outcome != null) report.setProcessingOutcome(outcome);
+    reports.save(report);
+    audit.recordLog(actor, "REPORT_" + report.getStatus(), "REPORT", report.getId().toString(),
+        statusPayload(before), statusPayload(report.getStatus()), outcome, ip, agent);
+    return detail(report);
+  }
+
+  private Detail detail(UserReport report) {
+    Long id = report.getId();
     Target target = target(report.getTargetType(), report.getTargetId());
     String name = users.findById(report.getReporterId()).map(User::fullName).orElse(null);
     return new Detail(report.getId(), report.getTargetType(), report.getTargetId(), report.getStatus(),
@@ -116,6 +140,10 @@ public class UserReportService {
         evidence.findMetadataByReportId(id).stream().map(file -> new Evidence(file.getId(), file.getFilename(),
             file.getContentType(), file.getSizeBytes(), file.getAvailable(),
             file.getAvailable() ? "/api/staff/reports/" + id + "/evidence/" + file.getId() : null)).toList());
+  }
+
+  private String statusPayload(String status) {
+    return "{\"status\":\"" + status + "\"}";
   }
 
   @Transactional(readOnly = true)
