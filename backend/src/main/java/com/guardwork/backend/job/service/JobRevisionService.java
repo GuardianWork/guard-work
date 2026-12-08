@@ -42,7 +42,9 @@ public class JobRevisionService {
     if(Set.of("CLOSED","EXPIRED","SUSPENDED").contains(job.getStatus()))throw JobSubmissionService.conflict("40978 JOB_STATE_CONFLICT: Terminal job cannot create a draft");
     if(drafts.working(job)!=null)throw JobSubmissionService.conflict("40979 WORKING_REVISION_EXISTS: Job already has a working revision");
     var revision=new JobRevision();revision.setJobId(jobId);revision.setRevisionNumber(latest.getRevisionNumber()+1);
-    revision.setSourceRevisionId(source.getId());revision.setContent(source.getContent());revision.setState("DRAFT");
+    revision.setSourceRevisionId(source.getId());
+    revision.setContent(content.stripRetiredFields(source.getContent()));
+    revision.setState("DRAFT");
     revision.setCreatorUserId(actor);revision.setCreatedAt(clock.instant());revisions.saveAndFlush(revision);
     job.setVersion(job.getVersion()+1);job.setUpdatedAt(clock.instant());jobs.flush();
     drafts.record(job,revision,actor,"JOB_DRAFT_DERIVED",null,Map.of("sourceRevisionId",source.getId(),"jobVersion",job.getVersion()));

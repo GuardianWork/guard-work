@@ -61,7 +61,7 @@ Authorized members may skip forward when appropriate. A status correction or reo
 | GW-AP-001 | A Candidate may submit only while the Job Posting accepts Applications. |
 | GW-AP-002 | A Company Member shall not apply to a Job Posting belonging to their own Company. |
 | GW-AP-003 | Submission shall require the specific agreement defined by the approved consent specification. |
-| GW-AP-004 | Submission shall atomically capture the selected CV, cover letter if supplied, intentionally submitted profile fields, screening answers, and current Published Revision. |
+| GW-AP-004 | Submission shall atomically capture the selected CV, cover letter if supplied, intentionally submitted profile fields, and the current Published Revision. |
 | GW-AP-005 | Later Candidate profile, CV, or Job Posting changes shall not alter an Application Snapshot. |
 | GW-AP-006 | A Candidate may have at most one active Application for one Job Posting. |
 | GW-AP-007 | Submission shall be idempotent so a retry of the same attempt returns the created Application instead of creating a duplicate. |

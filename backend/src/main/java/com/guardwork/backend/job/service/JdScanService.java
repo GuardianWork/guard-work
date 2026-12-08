@@ -218,7 +218,10 @@ public class JdScanService {
   private View associated(JobRevision revision, Long scanId) {
     var link = links.findFirstByRevisionIdAndScanRunIdOrderByIdDesc(revision.getId(), scanId)
         .orElseThrow(JobDraftService::notFound);
-    return view(runs.findById(scanId).orElseThrow(JobDraftService::notFound), link, revision);
+    var run = runs.findById(scanId).orElseThrow(JobDraftService::notFound);
+    if (read(run.getInputContent()).has(DraftContent.RETIRED_SCREENING_QUESTIONS))
+      throw JobDraftService.notFound();
+    return view(run, link, revision);
   }
 
   private JobRevision revision(Long jobId, Long revisionId) {
@@ -249,6 +252,7 @@ public class JdScanService {
     try {
       Map<?, ?> input = mapper.readerFor(Map.class)
           .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).readValue(json);
+      input.remove(DraftContent.RETIRED_SCREENING_QUESTIONS);
       return mapper.writeValueAsString(sorted(input));
     } catch (Exception failure) {
       throw new IllegalStateException("Cannot read retained JD content", failure);

@@ -30,7 +30,7 @@ the repository's requirements policy.
 
 A Recruiter can paste a complete Job Description into one description field and
 submit it with a title, employment type, work arrangement, location, and future
-deadline. Headcount, compensation, and screening questions are optional. Platform
+deadline. Headcount and compensation are optional. Platform
 Staff use the same completeness rules when approving the revision.
 
 The description can contain responsibilities, qualifications, experience, and
@@ -48,7 +48,7 @@ by detecting keywords or section headings.
 6. As a Recruiter, I want to omit compensation, so that I can submit when salary information is unavailable.
 7. As a Recruiter, I want to explicitly withhold compensation when appropriate, so that I retain the existing disclosure choice.
 8. As a Recruiter, I want supplied salary ranges checked, so that I do not publish invalid amounts.
-9. As a Recruiter, I want optional screening questions, so that a basic Job Posting needs no questionnaire.
+9. Superseded by GW-146, which retires Screening Questions.
 10. As a Recruiter, I want to distinguish employment type from work arrangement, so that Candidates understand both the engagement and where work happens.
 11. As a Recruiter, I want to state an eligible area for remote work, so that Candidates understand geographic restrictions.
 12. As a Recruiter, I want to state Worldwide eligibility for a remote job, so that I do not invent an office address.
@@ -74,7 +74,7 @@ by detecting keywords or section headings.
 | GW89-004 | `headcount` is optional, with no inferred value. When supplied it remains an integer from 1 to 10,000. |
 | GW89-005 | `compensation` may be absent or null, meaning not provided. A supplied non-null object requires `disclosed` at submission and approval. An empty object is incomplete, rather than equivalent to omission. |
 | GW89-006 | Disclosed compensation still requires positive minimum and maximum, currency VND/USD, and pay period HOUR/DAY/MONTH/YEAR. Retain precision 18, scale at most 2, minimum no greater than maximum, and whole-number VND amounts. Explicitly undisclosed compensation must have no range, currency, or pay period. |
-| GW89-007 | Screening questions remain optional with all existing limits, types, ordering, stable keys, and conditional option rules. |
+| GW89-007 | Superseded by GW146-001 in the Job Publishing specification. |
 | GW89-008 | Incomplete drafts remain supported. Supplied draft values retain structural validation; completeness and cross-field eligibility apply at submission and approval. |
 
 ### Location and work arrangement
@@ -136,7 +136,7 @@ integration suites. Extend those suites rather than test private helper methods.
 6. Verify omitted/null compensation succeeds; a supplied empty object fails
    completeness; explicit undisclosed compensation succeeds without salary data.
    Retain disclosed-range and prohibited-undisclosed-field cases.
-7. Verify valid optional screening questions and existing invalid question cases.
+7. Verify that older clients can send the retired `screeningQuestions` field and that responses omit it.
 8. Verify REMOTE with Vietnam or Worldwide is accepted, along with valid ONSITE
    and HYBRID locations. Retain blank location rejection without inventing a
    geographic parser.

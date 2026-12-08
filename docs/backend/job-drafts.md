@@ -87,11 +87,8 @@ precision at most 18 and scale at most 2), `currency` (VND/USD) and `payPeriod`
 (HOUR/DAY/MONTH/YEAR). Completeness, range ordering, VND whole units and consistency
 with disclosure are submission checks.
 
-`screeningQuestions` is an ordered array of at most ten definitions with `key` (unique
-canonical UUID), `type` (SHORT_TEXT/SINGLE_CHOICE/YES_NO/NUMERIC), `prompt` (up to 500
-code points), `required` (boolean), and optional `options` (at most ten distinct nonblank
-labels up to 200 code points each). Incomplete definitions remain drafts; required fields
-and option/type consistency are checked at submission. Clients render all text safely.
+GW-146 retired `screeningQuestions`. The API discards this top-level field when
+older clients send it and omits it from all Job Content responses.
 
 ## Persistence and delivery
 
@@ -137,13 +134,12 @@ It reads the exact normalized candidate-facing content without changing either v
 `expectedJobVersion` and `expectedRevisionVersion` plus `confirmed: true`. Submission
 requires nonblank title, description, employment type, work arrangement and location, a strictly future deadline, verified Company and current responsibility. Headcount and compensation may be omitted; supplied compensation must explicitly choose disclosure; disclosed
 ranges require ordered positive bounds, currency and pay period, with whole VND amounts.
-Single-choice questions require 2–10 distinct options; other types prohibit options.
-Every question requires a UUID key, type, nonblank prompt and explicit required flag.
 Candidates apply through GuardWork. The description must explain the actual job; Platform Staff review its meaning rather than relying on keyword checks. Text remains plain text data.
 
-Submission preserves the exact content and transitions only the current draft to
-PENDING_REVIEW. Both versions advance. Company/job locking serializes competing submits;
-a stale confirmation returns 409 without creating an extra review attempt. Missing
+Submission freezes the supported content shown in preview and removes the retired
+`screeningQuestions` field from existing drafts. Only the current draft transitions to
+PENDING_REVIEW. Both versions advance. Company/job locking serializes competing submits.
+A stale confirmation returns 409 without creating an extra review attempt. Missing
 confirmation/versions or incomplete content returns 400. Company verification,
 responsibility and deadline conflicts return the scoped 409 feature errors.
 
@@ -195,12 +191,12 @@ without granting access to their private job target. This adds no migration or f
 ## Derived drafts and Company revision history
 
 `POST /api/companies/me/jobs/{jobId}/draft` accepts `expectedJobVersion` and optional
-`sourceRevisionId`. It creates a distinct DRAFT with the exact same-job source content;
-when omitted, the source is the greatest existing revision number. Every new draft uses
-the next revision number, records its source/current creator and creation time, advances
-the job version and writes `JOB_DRAFT_DERIVED` audit facts atomically. Stable screening
-question keys and question order are preserved. Foreign source IDs return the same 404
-as missing ones. No historical revision is reset to draft or rewritten.
+`sourceRevisionId`. It creates a distinct DRAFT from the same-job source content and
+omits the retired `screeningQuestions` field. When the ID is omitted, the source is
+the greatest existing revision number. Every new draft uses the next revision number,
+records its source, creator and creation time, advances the job version and writes
+`JOB_DRAFT_DERIVED` audit facts atomically. Foreign and missing source IDs return
+the same 404. Existing submitted revisions retain their stored content and state.
 
 Creation requires no other DRAFT/PENDING_REVIEW working revision and a nonterminal job.
 Company/job locks serialize concurrent derivation; stale versions return 409, and an

@@ -217,33 +217,6 @@ Delivery: **P0**. Traceability: **UC-ADM-13/14/21; GW-JP-020..046**.
 | `sequence_no` | `BIGINT` | Ordinary attribute |
 
 Append-only non-secret business history; UNIQUE(job_id,sequence_no); system actor must be distinguished from anonymous access; one terminal moderation decision per revision.
-#### screening_questions
-
-Delivery: **P0**. Traceability: **GW-JP-015/016/016A**.
-
-| Column | Proposed type | Key or qualification |
-| --- | --- | --- |
-| `id` | `UUID` | PK |
-| `revision_id` | `UUID` | FK job_posting_revisions.id |
-| `position` | `INTEGER` | Ordinary attribute |
-| `question_type` | `VARCHAR(30)` | Ordinary attribute |
-| `prompt` | `TEXT` | Ordinary attribute |
-| `is_required` | `BOOLEAN` | Ordinary attribute |
-
-SHORT_TEXT/SINGLE_CHOICE/YES_NO/NUMERIC; UNIQUE(revision_id,position); position 1..10; freeze with revision, no automated hiring decision.
-#### screening_options
-
-Delivery: **P0**. Traceability: **GW-JP-015**.
-
-| Column | Proposed type | Key or qualification |
-| --- | --- | --- |
-| `id` | `UUID` | PK |
-| `question_id` | `UUID` | FK screening_questions.id |
-| `position` | `INTEGER` | Ordinary attribute |
-| `label` | `VARCHAR(500)` | Ordinary attribute |
-
-UNIQUE(question_id,position); allowed only for SINGLE_CHOICE; freeze with revision.
-
 ### Applications
 
 #### applications
@@ -754,7 +727,7 @@ Staff use-case IDs below are qualified as UC-ADM-09 etc. for clarity; the source
 | UC-REC-01 | Existing company_invitations/company_memberships and acceptance audit. |
 | UC-REC-02 | Existing auth/session records and dynamically resolved Company context. |
 | UC-REC-03 | job_assignments, job_postings and current membership guards. |
-| UC-REC-04 | job_postings, job_posting_revisions, screening_questions/options and revision categories. |
+| UC-REC-04 | job_postings, job_posting_revisions and revision categories. |
 | UC-REC-05 | Immutable revision submission and job_posting_events. |
 | UC-REC-06 | New revision/review attempt; preserve rejected revision and prior decision. |
 | UC-REC-07 | Job lifecycle/version, job_posting_events; archive only with no active process. |
