@@ -12,7 +12,28 @@ INSERT INTO demo_accounts VALUES
     ('demo_owner', 'owner@demo.guardwork.test', 'Chi', 'Lê Minh', 'USER', 'OWNER', '+84900000003', true),
     ('demo_company_admin', 'company-admin@demo.guardwork.test', 'Dũng', 'Phạm Anh', 'USER', 'ADMIN', '+84900000004', true),
     ('demo_recruiter', 'recruiter@demo.guardwork.test', 'Hà', 'Võ Thu', 'USER', 'RECRUITER', '+84900000005', true),
-    ('demo_employer_unverified', 'employer-unverified@demo.guardwork.test', 'An', 'Nguyễn Minh', 'USER', NULL, '+84900000006', false);
+    ('demo_employer_unverified', 'employer-unverified@demo.guardwork.test', 'An', 'Nguyễn Minh', 'USER', NULL, '+84900000006', false),
+    ('demo_owner_luong_bac_may', 'owner-luong-bac-may@demo.guardwork.test', 'Vy', 'Hồ Ngọc', 'USER', NULL, NULL, true),
+    ('demo_owner_nhip_lam_van', 'owner-nhip-lam-van@demo.guardwork.test', 'Đạt', 'Võ Minh', 'USER', NULL, NULL, true),
+    ('demo_owner_nep_sang_moc', 'owner-nep-sang-moc@demo.guardwork.test', 'Thư', 'Đỗ Mai', 'USER', NULL, NULL, true),
+    ('demo_owner_van_kim_hoa', 'owner-van-kim-hoa@demo.guardwork.test', 'Lộc', 'Bùi Gia', 'USER', NULL, NULL, true),
+    ('demo_owner_bep_mua_lanh', 'owner-bep-mua-lanh@demo.guardwork.test', 'Tâm', 'Phan Ngọc', 'USER', NULL, NULL, true),
+    ('demo_owner_phu_sa_xanh', 'owner-phu-sa-xanh@demo.guardwork.test', 'Hân', 'Trần Mỹ', 'USER', NULL, NULL, true),
+    ('demo_owner_dem_ho_phach', 'owner-dem-ho-phach@demo.guardwork.test', 'Nguyên', 'Nguyễn Minh', 'USER', NULL, NULL, true),
+    ('demo_owner_tham_da_lam', 'owner-tham-da-lam@demo.guardwork.test', 'Trang', 'Lê Khánh', 'USER', NULL, NULL, true);
+
+-- Rename only the original fixture owners in place so their memberships and jobs retain their user IDs.
+UPDATE users u
+SET username = d.username
+FROM (VALUES
+    ('demo_catalogue_luong_bac_may', 'demo_owner_luong_bac_may', 'GW-DEMO-CATALOGUE-LUONG-BAC-MAY'),
+    ('demo_catalogue_nhip_lam_van', 'demo_owner_nhip_lam_van', 'GW-DEMO-CATALOGUE-NHIP-LAM-VAN')
+) AS legacy(old_username, new_username, tax_code)
+JOIN demo_accounts d ON d.username = legacy.new_username
+JOIN companies c ON c.tax_code = legacy.tax_code
+WHERE u.username = legacy.old_username AND u.email = d.email AND u.role = d.platform_role
+    AND c.owner_user_id = u.id
+    AND NOT EXISTS (SELECT 1 FROM users existing WHERE existing.username = d.username);
 
 -- Refuse identifier collisions rather than attach fixture privileges to another user.
 DO $$
@@ -453,17 +474,31 @@ BEGIN
         RAISE EXCEPTION 'Demo owner is not eligible for seeding bulk published jobs.';
     END IF;
 
-    FOR n IN 1..100 LOOP
-        fixture_key := 'PUBLISHED-JOB-' || lpad(n::text, 3, '0');
+    -- Add two dedicated GW-125 postings so older databases can import Applications
+    -- without reopening or extending deadlines on previously seeded postings.
+    FOR n IN 1..102 LOOP
+        fixture_key := CASE n
+            WHEN 101 THEN 'GW125-JAVA-BACKEND-01'
+            WHEN 102 THEN 'GW125-JAVA-BACKEND-02'
+            ELSE 'PUBLISHED-JOB-' || lpad(n::text, 3, '0')
+        END;
         SELECT count(*) INTO fixture_count
         FROM job_audit_events WHERE facts ->> 'developmentFixture' = fixture_key;
         IF fixture_count > 0 THEN
             CONTINUE;
         END IF;
 
-        role_index := ((n - 1) % array_length(roles, 1)) + 1;
-        level := levels[((n - 1) / 30) + 1];
-        title := level || ' ' || roles[role_index];
+        IF n <= 100 THEN
+            role_index := ((n - 1) % array_length(roles, 1)) + 1;
+            level := levels[((n - 1) / 30) + 1];
+            title := level || ' ' || roles[role_index];
+            deadline_value := now() + ((15 + (n % 75))::text || ' days')::interval;
+        ELSE
+            role_index := 1;
+            level := levels[n - 100];
+            title := level || ' ' || roles[role_index] || ' Java';
+            deadline_value := now() + interval '30 days';
+        END IF;
         industry := industries[role_index];
         location_value := locations[((n * 3 - 2) % array_length(locations, 1)) + 1];
         employment_type := employment_types[((n - 1) % array_length(employment_types, 1)) + 1];
@@ -471,7 +506,6 @@ BEGIN
         headcount := 1 + ((n - 1) % 6);
         min_salary := 5000000 + ((n - 1) % 20) * 1000000;
         max_salary := min_salary + 3000000 + ((n - 1) % 5) * 1000000;
-        deadline_value := now() + ((15 + (n % 75))::text || ' days')::interval;
 
         content_value := jsonb_build_object(
             'title', title,
@@ -491,7 +525,7 @@ BEGIN
         INSERT INTO job_posting_revisions(job_id, revision_number, content, state, creator_user_id,
             submitter_user_id, submitted_at, reviewer_user_id, decided_at, version, created_at)
         VALUES (job_id_value, 1, content_value, 'APPROVED', owner_id_value, owner_id_value,
-            now() - interval '1 hour', staff_id_value, now(), 2, now())
+            CASE WHEN n <= 100 THEN now() - interval '1 hour' ELSE now() END, staff_id_value, now(), 2, now())
         RETURNING id INTO revision_id_value;
         UPDATE job_postings SET status = 'PUBLISHED', published_revision_id = revision_id_value,
             approved_deadline = deadline_value, version = 2, updated_at = now() WHERE id = job_id_value;
@@ -1258,6 +1292,562 @@ BEGIN
     FROM applications a JOIN job_posting_revisions r ON r.id = a.submitted_revision_id
     WHERE a.id = app_paused_id
     ON CONFLICT (source_event_id) DO NOTHING;
+END;
+$$;
+
+-- Curated Vietnamese Job Postings. Source listings are documented in catalogue-sources.md.
+-- Company and job identifiers are separate from the templated search fixtures.
+DO $$
+DECLARE
+    company_fixture RECORD;
+    posting RECORD;
+    staff_id_value BIGINT;
+    owner_id_value BIGINT;
+    company_id_value BIGINT;
+    existing_owner_id BIGINT;
+    job_id_value BIGINT;
+    revision_id_value BIGINT;
+    marker_count INTEGER;
+    fixture_key TEXT;
+    content_value JSONB;
+    deadline_value TIMESTAMPTZ := now() + interval '30 days';
+BEGIN
+    SELECT id INTO STRICT staff_id_value FROM users WHERE username = 'demo_staff';
+    FOR company_fixture IN SELECT * FROM (VALUES
+        ('LUONG-BAC-MAY', 'demo_owner_luong_bac_may', 'Công ty TNHH Luồng Bạc Mây',
+            'Thành phố Hồ Chí Minh, Việt Nam', 'Logistics',
+            'Luồng Bạc Mây vận hành kho hoàn tất đơn hàng cho các cửa hàng trực tuyến. Đội kỹ thuật xây dựng công cụ kết nối đơn hàng với kho và theo dõi từng lần bàn giao.'),
+        ('NHIP-LAM-VAN', 'demo_owner_nhip_lam_van', 'Công ty TNHH Kho vận Nhịp Lam Vân',
+            'Đà Nẵng, Việt Nam', 'Logistics',
+            'Nhịp Lam Vân điều phối kho trung chuyển và giao nhận cho các nhà phân phối miền Trung. Nhóm sản phẩm phát triển phần mềm quản lý lượt xe, kiện hàng và chứng từ.'),
+        ('NEP-SANG-MOC', 'demo_owner_nep_sang_moc', 'Công ty TNHH Nếp Sáng Mộc',
+            'Hà Nội, Việt Nam', 'Bán lẻ',
+            'Nếp Sáng Mộc bán đồ gia dụng qua cửa hàng và kênh trực tuyến. Đội vận hành quản lý danh mục, chương trình giá và việc luân chuyển hàng giữa kho và các điểm bán.' || E'\n\nQuyền lợi\n' || 'Nhân viên được hỗ trợ bữa ăn trong ngày làm việc và có thể đăng ký các buổi học kiến thức sản phẩm.'),
+        ('VAN-KIM-HOA', 'demo_owner_van_kim_hoa', 'Công ty TNHH Vân Kim Hòa',
+            'Hải Phòng, Việt Nam', 'Sản xuất công nghiệp',
+            'Vân Kim Hòa gia công chi tiết kim loại theo lô. Xưởng có nhóm lập kế hoạch, kho linh kiện và đội phần mềm theo dõi từng công đoạn.' || E'\n\nQuyền lợi\n' || 'Công ty phục vụ bữa ăn tại xưởng và tổ chức khám sức khỏe định kỳ cho nhân viên.'),
+        ('BEP-MUA-LANH', 'demo_owner_bep_mua_lanh', 'Công ty TNHH Bếp Mùa Lành',
+            'Thành phố Hồ Chí Minh, Việt Nam', 'Thực phẩm',
+            'Bếp Mùa Lành chuẩn bị suất ăn theo đơn đặt trước cho văn phòng và trường học. Bếp trung tâm lập thực đơn theo tuần và ghi nhận nguyên liệu theo lô.'),
+        ('PHU-SA-XANH', 'demo_owner_phu_sa_xanh', 'Công ty TNHH Phù Sa Xanh',
+            'Cần Thơ, Việt Nam', 'Bán buôn nông sản',
+            'Phù Sa Xanh thu mua và phân loại nông sản để giao cho cửa hàng và bếp ăn. Nhân viên tại điểm gom theo dõi mùa vụ, chất lượng và lịch giao theo tuyến.'),
+        ('DEM-HO-PHACH', 'demo_owner_dem_ho_phach', 'Công ty TNHH Đêm Hổ Phách',
+            'Huế, Việt Nam', 'Khách sạn',
+            'Đêm Hổ Phách vận hành một khách sạn nhỏ phục vụ khách đi công tác và khách du lịch. Lễ tân, buồng phòng và nhà hàng phối hợp lịch đón khách mỗi ngày.' || E'\n\nQuyền lợi\n' || 'Nhân viên có bữa ăn giữa ca và được hỗ trợ giặt đồng phục.'),
+        ('THAM-DA-LAM', 'demo_owner_tham_da_lam', 'Công ty TNHH Thềm Đá Lam',
+            'Đà Nẵng, Việt Nam', 'Quản lý tòa nhà',
+            'Thềm Đá Lam quản lý vận hành các tòa nhà văn phòng. Đội trực theo dõi yêu cầu của khách thuê, lịch bảo trì và chất lượng dịch vụ tại từng tòa.')
+    ) AS fixtures(company_key, owner_username, company_name, location, industry, introduction)
+    LOOP
+        SELECT id INTO STRICT owner_id_value FROM users WHERE username = company_fixture.owner_username;
+        SELECT id, owner_user_id INTO company_id_value, existing_owner_id
+        FROM companies WHERE tax_code = 'GW-DEMO-CATALOGUE-' || company_fixture.company_key;
+
+        IF NOT FOUND THEN
+            INSERT INTO companies (name, tax_code, registration_certificate_url, email, verification_status,
+                verified_by, verified_at, owner_user_id, content)
+            VALUES (company_fixture.company_name, 'GW-DEMO-CATALOGUE-' || company_fixture.company_key,
+                'https://example.invalid/guardwork-' || lower(company_fixture.company_key) || '.pdf',
+                lower(company_fixture.company_key) || '@demo.guardwork.test',
+                'VERIFIED', staff_id_value, now(), owner_id_value,
+                jsonb_build_object('schemaVersion', 1, 'industry', company_fixture.industry,
+                    'workAddress', company_fixture.location, 'introduction', company_fixture.introduction))
+            RETURNING id INTO company_id_value;
+            INSERT INTO company_memberships (company_id, user_id, role, status, joined_at)
+            VALUES (company_id_value, owner_id_value, 'OWNER', 'ACTIVE', now());
+        ELSIF existing_owner_id IS DISTINCT FROM owner_id_value THEN
+            RAISE EXCEPTION 'Mock catalogue Company identifier collision for %; no data was seeded.',
+                company_fixture.company_key;
+        END IF;
+
+        FOR posting IN SELECT * FROM (VALUES
+            ('LUONG-BAC-MAY', 'JAVA', 'Lập trình viên Java backend — hệ thống đơn hàng',
+                'Công nghệ thông tin', 'FULL_TIME', 'HYBRID', 2, 22000000, 32000000,
+                E'Công việc\n' ||
+                E'- Duy trì dịch vụ Java ghi nhận đơn hàng, nối API với hệ thống của đối tác và xử lý các lần đồng bộ bị lỗi.\n' ||
+                E'- Đọc nhật ký vận hành và đo thời gian phản hồi để tìm phần xử lý chậm khi lượng đơn tăng.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Có ít nhất hai năm lập trình Java và đã phát triển hoặc bảo trì ứng dụng dùng Spring.\n' ||
+                E'- Đọc được tài liệu API và biết viết kiểm thử cho các thay đổi tích hợp.\n\n' ||
+                E'Quyền lợi\n' ||
+                E'- Được hỗ trợ học và thi chứng chỉ kỹ thuật phù hợp với công việc.\n' ||
+                '- Có buổi đánh giá lương và trao đổi về hướng phát triển mỗi năm.'),
+            ('LUONG-BAC-MAY', 'QA', 'Nhân viên kiểm thử phần mềm — cổng quản lý đơn hàng',
+                'Công nghệ thông tin', 'FULL_TIME', 'HYBRID', 2, 13000000, 20000000,
+                E'Công việc\n' ||
+                E'- Chuyển yêu cầu về tạo, đổi và hủy đơn thành kịch bản kiểm thử trên web và API.\n' ||
+                E'- Ghi rõ dữ liệu và các bước tái hiện lỗi, xác nhận bản sửa rồi chạy kiểm thử hồi quy trước khi phát hành.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Đã kiểm thử thủ công ứng dụng web và biết gửi yêu cầu API bằng Postman hoặc công cụ tương đương.\n' ||
+                E'- Biết trao đổi với nhóm phát triển khi tiêu chí nghiệm thu hoặc kết quả kiểm thử chưa rõ.\n\n' ||
+                E'Quyền lợi\n' ||
+                E'- Có khóa học nội bộ về thiết kế kịch bản và kiểm thử API.\n' ||
+                '- Được tham gia từ lúc góp ý yêu cầu đến lúc kiểm tra bản phát hành, cùng nhóm sản phẩm và vận hành kho.'),
+            ('LUONG-BAC-MAY', 'WAREHOUSE', 'Nhân viên điều phối kho — hoàn tất đơn hàng',
+                'Logistics', 'FULL_TIME', 'ONSITE', 3, 11000000, 15000000,
+                E'Công việc\n' ||
+                E'- Chốt lịch nhập hàng và giờ lấy hàng hằng ngày với bộ phận cung ứng, đội kho và đơn vị vận chuyển.\n' ||
+                E'- Đối chiếu mã hàng và số lượng giữa phiếu kho với dữ liệu trên hệ thống. Ghi nhận hàng lệch và theo dõi đến khi có kết quả xử lý.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Đã làm công việc điều phối, kho hoặc kiểm kê hàng hóa.\n' ||
+                E'- Dùng được Excel để tổng hợp số liệu và đọc được chứng từ nhập, xuất kho.\n\n' ||
+                E'Quyền lợi\n' ||
+                E'- Có phụ cấp ca và được cấp đồng phục làm việc tại kho.\n' ||
+                '- Được hướng dẫn sử dụng phần mềm quản lý kho và thực hành đối soát trong các ca đầu.'),
+            ('NHIP-LAM-VAN', 'JAVA', 'Trưởng nhóm Java backend — tích hợp kho vận',
+                'Công nghệ thông tin', 'FULL_TIME', 'HYBRID', 1, 38000000, 52000000,
+                E'Công việc\n' ||
+                E'- Thiết kế dịch vụ Spring Boot và API REST để trao đổi trạng thái vận chuyển giữa kho, đối tác và ứng dụng nội bộ.\n' ||
+                E'- Thống nhất cách xử lý khi một hệ thống ngừng phản hồi, rà soát thay đổi kiến trúc và hướng dẫn thành viên mới trong nhóm.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Đã phụ trách thiết kế hoặc triển khai nhiều dịch vụ Java tích hợp qua API.\n' ||
+                E'- Có kinh nghiệm rà soát mã và phân tích sự cố xuyên qua nhiều hệ thống.\n\n' ||
+                E'Quyền lợi\n' ||
+                '- Có ngân sách học về kiến trúc hệ thống và được xét điều chỉnh lương định kỳ.'),
+            ('NHIP-LAM-VAN', 'QA', 'Thực tập sinh kiểm thử tự động — ứng dụng giao nhận',
+                'Công nghệ thông tin', 'INTERNSHIP', 'ONSITE', 2, 5000000, 7000000,
+                E'Công việc\n' ||
+                E'- Cập nhật kịch bản Selenium cho các luồng đặt lịch xe và xác nhận bàn giao kiện trên trình duyệt.\n' ||
+                E'- Chạy bộ kiểm thử, phân loại lỗi và ghi lại kết quả để nhóm có thể tái hiện.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Đang học ngành công nghệ thông tin hoặc ngành gần, đọc được mã Java cơ bản và đã dùng Git.\n' ||
+                E'- Ưu tiên ứng viên từng viết hoặc chạy kiểm thử tự động trên trình duyệt.\n\n' ||
+                E'Quyền lợi\n' ||
+                '- Có trợ cấp thực tập hằng tháng và hỗ trợ bữa trưa.'),
+            ('NHIP-LAM-VAN', 'WAREHOUSE', 'Nhân viên điều phối kho — giao nhận tại bến',
+                'Logistics', 'FULL_TIME', 'ONSITE', 2, 10000000, 14500000,
+                E'Công việc\n' ||
+                E'- Xếp lượt xe vào bến theo khung giờ nhận hàng và báo cho đội bốc xếp khi lịch thay đổi.\n' ||
+                E'- Kiểm tra tình trạng kiện và số lượng lúc bàn giao, so với chứng từ và ghi nhận chênh lệch trước khi đóng ca.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Có ít nhất một năm làm kho, kiểm soát giao nhận hoặc điều phối xe.\n' ||
+                E'- Dùng được bảng tính để theo dõi lượt xe và trao đổi rõ với tài xế, bảo vệ và thủ kho.\n\n' ||
+                E'Quyền lợi\n' ||
+                E'- Được cấp đồng phục và trang bị bảo hộ khi làm việc tại bến.\n' ||
+                '- Có buổi hướng dẫn về bàn giao giữa các ca và cách xử lý chênh lệch chứng từ.'),
+            ('NEP-SANG-MOC', 'JAVA', 'Lập trình viên Java backend — giá bán và khuyến mãi',
+                'Công nghệ thông tin', 'FULL_TIME', 'HYBRID', 2, 21000000, 31000000,
+                E'Công việc\n' ||
+                E'- Phát triển dịch vụ Spring Boot tính giá theo cửa hàng, kiểm tra điều kiện áp dụng phiếu ưu đãi và đồng bộ giá với quầy thu ngân. Theo dõi lỗi khi nhiều chương trình chạy cùng lúc.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Có ít nhất hai năm làm Java, viết được kiểm thử tích hợp và từng làm việc với API của hệ thống khác.'),
+            ('NEP-SANG-MOC', 'QA', 'Nhân viên kiểm thử phần mềm — giỏ hàng và đổi trả',
+                'Công nghệ thông tin', 'FULL_TIME', 'HYBRID', 2, 13000000, 19000000,
+                E'Công việc\n' ||
+                E'- Thử các luồng thêm hàng, áp dụng mã giảm giá và trả một phần đơn trên web. Lưu dữ liệu đơn và bước thực hiện để nhóm kỹ thuật tái hiện lỗi, rồi kiểm tra lại bản sửa trước khi phát hành.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Đã kiểm thử ứng dụng web, dùng được Postman để kiểm tra API và biết thiết kế ca kiểm thử cho giá trị biên.'),
+            ('NEP-SANG-MOC', 'WAREHOUSE', 'Nhân viên điều phối kho — bổ sung hàng cửa hàng',
+                'Logistics', 'FULL_TIME', 'ONSITE', 2, 11000000, 15000000,
+                E'Công việc\n' ||
+                E'- Xếp lịch nhận hàng và phát danh sách soạn hàng theo chuyến bổ sung cho từng điểm bán. Cập nhật các đợt giao thiếu lên hệ thống kho trước khi gửi báo cáo cuối ngày.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Đọc được thông báo giao hàng và phiếu xuất kho, biết lọc và đối chiếu số liệu trên Excel. Ưu tiên từng thao tác trên hệ thống quản lý kho.'),
+            ('NEP-SANG-MOC', 'STORE-LEAD', 'Cửa hàng trưởng — đồ gia dụng',
+                'Bán lẻ', 'FULL_TIME', 'ONSITE', 1, 13000000, 20000000,
+                E'Công việc\n' ||
+                E'- Chia ca theo lượng khách, xem doanh số theo nhóm hàng và cùng nhân viên chỉnh lại khu trưng bày sau mỗi chương trình giá. Báo các mặt hàng sắp hết cho nhóm bổ sung hàng.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Có kinh nghiệm phụ trách cửa hàng hoặc ca bán lẻ. Biết đọc báo cáo doanh số và kèm nhân viên mới tại quầy.'),
+            ('NEP-SANG-MOC', 'CASHIER-LEAD', 'Tổ trưởng thu ngân — cửa hàng đồ gia dụng',
+                'Bán lẻ', 'FULL_TIME', 'ONSITE', 1, 11000000, 16000000,
+                E'Công việc\n' ||
+                E'- Bố trí quầy trong giờ đông khách, hướng dẫn thao tác hủy giao dịch và theo dõi tiền giao ca. Kiểm tra cùng nhân viên khi số tiền trên hệ thống lệch với số thực nhận.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Đã làm thu ngân bán lẻ và từng hỗ trợ bàn giao ca. Giao tiếp bình tĩnh khi khách cần tra soát thanh toán.'),
+            ('NEP-SANG-MOC', 'MERCHANDISING', 'Trưởng nhóm ngành hàng gia dụng',
+                'Bán lẻ', 'FULL_TIME', 'ONSITE', 1, 12000000, 17000000,
+                E'Công việc\n' ||
+                E'- Theo dõi hàng bày trên kệ, đặt bổ sung trước cuối tuần và thay nhãn giá theo lịch ưu đãi. Phối hợp với quầy dịch vụ khi khách phản ánh về giá hoặc thông tin sản phẩm.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Có ít nhất một năm làm việc ở cửa hàng bán lẻ. Đọc được bảng tồn và biết kiểm tra thông tin nhãn trước khi đưa hàng lên kệ.'),
+            ('VAN-KIM-HOA', 'JAVA', 'Kỹ sư Java backend — theo dõi lệnh sản xuất',
+                'Công nghệ thông tin', 'FULL_TIME', 'HYBRID', 2, 25000000, 36000000,
+                E'Công việc\n' ||
+                E'- Viết API Java và Spring Boot để nhận kết quả từng công đoạn từ xưởng. Thiết kế dữ liệu PostgreSQL để tra lịch sử lệnh, xử lý sự kiện đến lại và kiểm tra độ trễ khi kết ca.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Có kinh nghiệm phát triển dịch vụ Java và thiết kế bảng quan hệ. Biết dùng hàng đợi sự kiện hoặc đã làm việc với Kafka.'),
+            ('VAN-KIM-HOA', 'QA', 'Kỹ sư kiểm thử phần mềm — bảng theo dõi xưởng',
+                'Công nghệ thông tin', 'FULL_TIME', 'ONSITE', 1, 18000000, 27000000,
+                E'Công việc\n' ||
+                E'- Kiểm thử cập nhật sản lượng, đổi ca và giao lại lệnh trên bảng theo dõi xưởng. Chuyển các ca lặp lại thành kịch bản tự động và lưu kết quả chạy cùng bản dựng.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Đã viết bộ kiểm thử hồi quy cho ứng dụng web và biết đọc kết quả chạy trong pipeline. Dùng được một công cụ như Playwright hoặc Selenium.\n\n' ||
+                E'Quyền lợi\n' ||
+                '- Có máy quét và thiết bị thử riêng để dựng tình huống tại bàn kiểm thử.'),
+            ('VAN-KIM-HOA', 'WAREHOUSE', 'Nhân viên điều phối kho — thành phẩm cơ khí',
+                'Logistics', 'FULL_TIME', 'ONSITE', 2, 12000000, 17000000,
+                E'Công việc\n' ||
+                E'- Chốt lịch nhập thành phẩm từ xưởng và lịch giao theo lệnh xuất. Ghi vị trí pallet, đối chiếu số đếm thực tế với dữ liệu ERP và lập biên bản khi lệch mã lô.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Từng theo dõi kho thành phẩm hoặc linh kiện. Dùng được bảng tính và đã nhập chứng từ trên ERP hoặc phần mềm kho.'),
+            ('VAN-KIM-HOA', 'PRODUCTION-ENGINEER', 'Kỹ sư sản xuất — gia công chi tiết kim loại',
+                'Sản xuất công nghiệp', 'FULL_TIME', 'ONSITE', 2, 17000000, 25000000,
+                E'Công việc\n' ||
+                E'- Đo thời gian từng công đoạn, đề xuất chỉnh vị trí đồ gá và theo dõi lô chạy thử. Cùng tổ sản xuất phân tích nguyên nhân khi sai kích thước lặp lại trên nhiều lô.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Học cơ khí hoặc kỹ thuật sản xuất, đọc được bản vẽ và đã tham gia cải tiến công đoạn tại xưởng.'),
+            ('VAN-KIM-HOA', 'PRODUCTION-LEAD', 'Tổ trưởng sản xuất — chuyền hoàn thiện',
+                'Sản xuất công nghiệp', 'FULL_TIME', 'ONSITE', 1, 14000000, 21000000,
+                E'Công việc\n' ||
+                E'- Chia người theo công đoạn dựa trên kế hoạch trong ca, theo dõi sản lượng đạt và hàng cần làm lại. Ghi rõ việc còn dở và nguyên nhân chậm để ca sau tiếp tục.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Từng phụ trách một tổ sản xuất hoặc nhóm vận hành theo ca. Biết đọc kế hoạch, hướng dẫn thao tác và tổng hợp số liệu bàn giao.'),
+            ('VAN-KIM-HOA', 'MAINTENANCE', 'Kỹ thuật viên bảo trì — thiết bị xưởng',
+                'Sản xuất công nghiệp', 'FULL_TIME', 'ONSITE', 2, 12000000, 18000000,
+                E'Công việc\n' ||
+                E'- Thực hiện lịch vệ sinh và thay vật tư cho thiết bị xưởng, kiểm tra nguyên nhân khi máy dừng và ghi nhật ký từng lần sửa. Báo cho tổ trưởng trước khi đưa thiết bị trở lại ca.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Có đào tạo nghề cơ khí hoặc điện công nghiệp. Đọc được hướng dẫn bảo trì và biết làm việc theo quy trình an toàn của xưởng.\n\n' ||
+                E'Quyền lợi\n' ||
+                '- Có bộ dụng cụ cá nhân và được hướng dẫn thực hành trên các dòng máy đang dùng.'),
+            ('BEP-MUA-LANH', 'JAVA', 'Lập trình viên Java backend — kế hoạch suất ăn',
+                'Công nghệ thông tin', 'FULL_TIME', 'HYBRID', 1, 20000000, 29000000,
+                E'Công việc\n' ||
+                E'- Bổ sung chức năng tổng hợp suất ăn theo cơ sở và khóa số lượng trước giờ chuẩn bị. Đọc yêu cầu nghiệp vụ, viết kiểm thử cho lượng đặt thay đổi và hỗ trợ triển khai dịch vụ Spring Boot.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Đã phát triển ứng dụng Java backend với Spring Boot. Biết đọc nhật ký triển khai và sử dụng Git để rà soát thay đổi.'),
+            ('BEP-MUA-LANH', 'QA', 'Nhân viên kiểm thử phần mềm — thực đơn và đặt suất',
+                'Công nghệ thông tin', 'FULL_TIME', 'HYBRID', 1, 14000000, 22000000,
+                E'Công việc\n' ||
+                E'- Kiểm thử việc đổi món, chốt số suất và hiển thị thành phần gây dị ứng giữa ứng dụng đặt suất và bảng tổng hợp tại bếp. Chạy hồi quy API khi sửa quy tắc chốt đơn.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Từng kiểm thử cả giao diện và API. Dùng được Postman và biết viết một số ca tự động bằng Java hoặc JavaScript.'),
+            ('BEP-MUA-LANH', 'WAREHOUSE', 'Điều phối viên kho — nguyên liệu bếp trung tâm',
+                'Logistics', 'FULL_TIME', 'ONSITE', 2, 11000000, 16000000,
+                E'Công việc\n' ||
+                E'- Chia khung nhận hàng theo kế hoạch nấu, phân công kiểm lô và hạn dùng, rồi xác nhận các đợt bàn giao nguyên liệu cho từng ca bếp. Tổng hợp hàng hỏng hoặc phải trả cuối ca.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Đã điều phối ca tại kho hoặc bếp trung tâm. Biết đọc phiếu nhập xuất và đối soát chênh lệch theo lô.\n\n' ||
+                E'Quyền lợi\n' ||
+                '- Được cấp áo giữ ấm và găng phù hợp khi vào khu bảo quản lạnh.'),
+            ('BEP-MUA-LANH', 'FOOD-QC', 'Nhân viên kiểm soát chất lượng — đóng gói suất ăn',
+                'Thực phẩm', 'FULL_TIME', 'ONSITE', 2, 10000000, 15000000,
+                E'Công việc\n' ||
+                E'- Đo nhiệt độ, kiểm tra khối lượng mẫu và độ kín của hộp tại bàn đóng gói. Tách mẻ sai tiêu chí, ghi lại mã lô và thông báo cho người phụ trách trước khi xuất bếp.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Học công nghệ thực phẩm hoặc có kinh nghiệm kiểm tra chất lượng tại dây chuyền. Biết lấy mẫu và ghi phiếu kiểm tra theo ca.'),
+            ('BEP-MUA-LANH', 'PACKAGING-DESIGN', 'Nhân viên thiết kế nhãn và bao bì thực phẩm',
+                'Thực phẩm', 'FULL_TIME', 'HYBRID', 1, 12000000, 18000000,
+                E'Công việc\n' ||
+                E'- Dàn trang nhãn hộp cho từng nhóm suất ăn, chừa đủ chỗ cho thành phần và hướng dẫn bảo quản. So bản in thử với thiết kế đã duyệt trước khi đặt in theo lô.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Dùng được Illustrator hoặc phần mềm thiết kế tương đương. Có sản phẩm mẫu thể hiện cách chuẩn bị tệp in và bố trí thông tin trên nhãn.'),
+            ('BEP-MUA-LANH', 'UTILITY-TECH', 'Kỹ thuật viên điện nước — bếp trung tâm',
+                'Thực phẩm', 'CONTRACT', 'ONSITE', 1, 11000000, 16000000,
+                E'Công việc\n' ||
+                E'- Ghi chỉ số điện nước, kiểm tra tình trạng máy bơm và thiết bị làm lạnh theo lịch. Chuyển các lỗi cần dừng hệ thống cho người phụ trách và cập nhật sổ bàn giao ca.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Tốt nghiệp nghề điện, điện lạnh hoặc cơ điện. Chấp nhận ứng viên mới tốt nghiệp đã thực hành đọc sơ đồ và ghi biên bản kiểm tra.'),
+            ('PHU-SA-XANH', 'JAVA', 'Kỹ sư Java backend — truy xuất lô nông sản',
+                'Công nghệ thông tin', 'FULL_TIME', 'HYBRID', 2, 23000000, 34000000,
+                E'Công việc\n' ||
+                E'- Thiết kế API Spring Boot liên kết phiếu cân, mã lô và đơn giao. Phối hợp với đối tác cân điện tử để kiểm soát dữ liệu nhập lại và rà soát thay đổi tích hợp trong nhóm.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Có kinh nghiệm thiết kế REST API bằng Java và đã tích hợp ít nhất một hệ thống ngoài. Đọc được nhật ký để phân biệt lỗi dịch vụ với lỗi dữ liệu đầu vào.'),
+            ('PHU-SA-XANH', 'QA', 'Thực tập sinh kiểm thử phần mềm — cổng truy xuất',
+                'Công nghệ thông tin', 'INTERNSHIP', 'ONSITE', 2, 5000000, 7000000,
+                E'Công việc\n' ||
+                E'- Dùng Selenium kiểm tra tra cứu bằng mã lô và tải bảng kê lô hợp lệ. Ghi dữ liệu thử, kết quả mong đợi và các bước lặp lại khi phát hiện lỗi.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Đang học ngành công nghệ thông tin hoặc tương đương, đọc được Java cơ bản và đã dùng Git cho bài tập hoặc dự án.\n\n' ||
+                E'Quyền lợi\n' ||
+                '- Có trợ cấp thực tập và một buổi góp ý kịch bản với người hướng dẫn mỗi tuần.'),
+            ('PHU-SA-XANH', 'WAREHOUSE', 'Nhân viên điều phối kho — điểm gom nông sản',
+                'Logistics', 'FULL_TIME', 'ONSITE', 2, 10000000, 15000000,
+                E'Công việc\n' ||
+                E'- Xếp lượt nhận theo tuyến thu mua, cập nhật nhập xuất theo lô và hạn bảo quản trên hệ thống kho. So lại phiếu cân với số lượng thực giao và chuyển lô có chênh lệch cho đội phân loại.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Đã ghi nhận hàng nhập xuất bằng WMS hoặc phần mềm tương đương. Biết đối chiếu bảng kê và liên hệ các nhóm kho khi chứng từ chưa khớp.'),
+            ('PHU-SA-XANH', 'PROCUREMENT', 'Nhân viên thu mua — rau củ theo mùa',
+                'Bán buôn nông sản', 'FULL_TIME', 'ONSITE', 2, 11000000, 17000000,
+                E'Công việc\n' ||
+                E'- Cập nhật giá tại các điểm gom, hỏi sản lượng có thể giao theo tuần và hẹn lại lịch khi thời tiết làm thay đổi vụ thu hoạch. Đối chiếu phiếu cân với thỏa thuận mua trước khi chuyển thanh toán.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Từng làm thu mua, thương mại hoặc công việc liên quan đến nông sản. Dùng được bảng tính và có thể trao đổi trực tiếp với nhà cung cấp.'),
+            ('PHU-SA-XANH', 'FIELD-SALES', 'Nhân viên kinh doanh thị trường — nông sản bán buôn',
+                'Bán buôn nông sản', 'FULL_TIME', 'ONSITE', 3, 10000000, 16000000,
+                E'Công việc\n' ||
+                E'- Ghé các cửa hàng thực phẩm theo tuyến để chào hàng theo mùa, giải thích quy cách đóng gói và ghi nhu cầu giao cố định. Theo dõi đơn đầu tiên để xử lý phản ánh về chất lượng và độ chín.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Đã tư vấn hoặc bán hàng trực tiếp. Biết ghi lại nhu cầu khách, lập lịch đi tuyến và trao đổi điều kiện giao nhận.'),
+            ('PHU-SA-XANH', 'PRODUCE-QC', 'Nhân viên kiểm soát chất lượng — lô nông sản đầu vào',
+                'Bán buôn nông sản', 'FULL_TIME', 'ONSITE', 2, 11000000, 16000000,
+                E'Công việc\n' ||
+                E'- Kiểm tra nguồn gốc trên phiếu giao, đo nhiệt độ hàng cần bảo quản lạnh và lấy mẫu theo từng lô. Ghi nhận lô dập hoặc không đạt quy cách để đội kho xử lý riêng.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Học nông học, công nghệ thực phẩm hoặc đã làm kiểm tra chất lượng hàng tươi. Biết lấy mẫu và ghi nhận mã lô rõ ràng.'),
+            ('DEM-HO-PHACH', 'HOUSEKEEPING', 'Nhân viên buồng phòng khách sạn',
+                'Khách sạn', 'FULL_TIME', 'ONSITE', 3, 8000000, 11000000,
+                E'Công việc\n' ||
+                E'- Dọn phòng theo danh sách bàn giao, thay đồ vải và kiểm tra vật dụng trước khi báo phòng sẵn sàng. Ghi lại thiết bị hỏng hoặc đồ khách để quên theo quy trình của khách sạn.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Có thể làm theo ca và kiểm tra kỹ từng hạng mục. Ưu tiên đã làm buồng phòng hoặc dịch vụ vệ sinh tại cơ sở lưu trú.'),
+            ('DEM-HO-PHACH', 'BARTENDER', 'Nhân viên pha chế — quầy khách sạn',
+                'Khách sạn', 'PART_TIME', 'ONSITE', 2, 5000000, 8000000,
+                E'Công việc\n' ||
+                E'- Chuẩn bị đồ uống theo phiếu gọi món, bổ sung nguyên liệu cho quầy và kiểm số chai trước khi giao ca. Báo món tạm hết cho nhân viên phục vụ để tránh nhận nhầm đơn.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Biết pha chế cơ bản, giữ quầy gọn sạch và trao đổi được với khách về thành phần đồ uống. Có thể làm ca tối.'),
+            ('DEM-HO-PHACH', 'COOK', 'Bếp phó tổ món nóng — nhà hàng khách sạn',
+                'Khách sạn', 'FULL_TIME', 'ONSITE', 1, 13000000, 19000000,
+                E'Công việc\n' ||
+                E'- Chuẩn bị món nóng cho bữa sáng, chia việc sơ chế trong tổ và kiểm tra món trước khi đưa ra quầy. Ghi nhiệt độ giữ nóng và bàn giao nguyên liệu còn dùng được sau ca.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Có kinh nghiệm bếp nóng, biết chia lượng theo số khách và áp dụng quy trình vệ sinh thực phẩm.'),
+            ('DEM-HO-PHACH', 'GUEST-RELATIONS', 'Nhân viên quan hệ khách hàng — lưu trú',
+                'Khách sạn', 'FULL_TIME', 'ONSITE', 2, 10000000, 15000000,
+                E'Công việc\n' ||
+                E'- Đón khách đến sớm, ghi yêu cầu đặc biệt và phối hợp với lễ tân, buồng phòng để xác nhận thời điểm nhận phòng. Theo dõi phản ánh của khách đến khi có kết quả để thông báo lại.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Đã làm lễ tân hoặc dịch vụ khách hàng. Giao tiếp được bằng tiếng Anh trong các tình huống lưu trú thường gặp.'),
+            ('DEM-HO-PHACH', 'RESERVATIONS', 'Nhân viên đặt phòng — khách lẻ và đoàn',
+                'Khách sạn', 'FULL_TIME', 'ONSITE', 1, 10000000, 15000000,
+                E'Công việc\n' ||
+                E'- Xử lý yêu cầu đặt và đổi ngày, kiểm số phòng còn trống theo hạng và gửi thông tin đoàn cho bộ phận lễ tân. So lại danh sách khách với xác nhận của đơn vị đặt trước ngày đến.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Từng xử lý đặt phòng hoặc tư vấn dịch vụ lưu trú. Dùng được bảng tính và chú ý điều kiện giá, đổi hoặc hủy.'),
+            ('THAM-DA-LAM', 'BUILDING-MANAGER', 'Quản lý vận hành tòa nhà văn phòng',
+                'Quản lý tòa nhà', 'FULL_TIME', 'ONSITE', 1, 23000000, 33000000,
+                E'Công việc\n' ||
+                E'- Lập kế hoạch vận hành theo tháng, làm việc với đơn vị vệ sinh và bảo trì, kiểm tra lịch xử lý phản ánh của khách thuê. Tổ chức phổ biến quy trình an toàn cho đội trực khi đổi ca hoặc đổi nhà thầu.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Có ít nhất ba năm phụ trách vận hành tòa nhà hoặc cơ sở tương đương. Biết theo dõi chất lượng dịch vụ và tổng hợp chi phí.'),
+            ('THAM-DA-LAM', 'BUILDING-TECH', 'Kỹ thuật viên tòa nhà — ca vận hành',
+                'Quản lý tòa nhà', 'FULL_TIME', 'ONSITE', 2, 11000000, 16000000,
+                E'Công việc\n' ||
+                E'- Đi kiểm tra thiết bị theo tuyến, ghi chỉ số và xử lý yêu cầu đơn giản về điện nước từ khách thuê. Bàn giao các sự cố cần chuyên môn cao cùng hiện trạng và thời điểm phát sinh.\n\n' ||
+                E'Yêu cầu\n' ||
+                E'- Có bằng nghề điện hoặc cơ điện. Đọc được sơ đồ cơ bản và có thể tham gia lịch trực luân phiên.\n\n' ||
+                E'Quyền lợi\n' ||
+                '- Có phụ cấp cho ca trực đêm và được cấp dụng cụ cá nhân theo công việc.'),
+            ('THAM-DA-LAM', 'LOBBY-RECEPTION', 'Nhân viên lễ tân sảnh — tòa nhà văn phòng',
+                'Quản lý tòa nhà', 'FULL_TIME', 'ONSITE', 2, 9000000, 13000000,
+                E'Công việc\n' ||
+                E'- Tiếp nhận khách đến làm việc, liên hệ đơn vị thuê xác nhận lịch và chuyển yêu cầu về thẻ ra vào cho đội phụ trách. Theo dõi phiếu dịch vụ còn chờ và cập nhật cho khách thuê.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Dùng được công cụ văn phòng, giao tiếp rõ ràng và có khả năng ghi chép yêu cầu theo ca. Ưu tiên từng làm lễ tân hoặc chăm sóc khách hàng.'),
+            ('THAM-DA-LAM', 'CLEANING-LEAD', 'Giám sát vệ sinh — khu vực chung tòa nhà',
+                'Quản lý tòa nhà', 'FULL_TIME', 'ONSITE', 1, 11000000, 16000000,
+                E'Công việc\n' ||
+                E'- Phân công tuyến vệ sinh cho các tầng, kiểm tra kết quả sau giờ cao điểm và hướng dẫn nhân viên xử lý khu vực có nhiều người qua lại. Ghi vật tư thiếu để kịp bổ sung cho ca sau.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Có ít nhất hai năm làm dịch vụ vệ sinh, đã hướng dẫn người mới hoặc thay ca trưởng. Biết kiểm tra chất lượng bằng danh mục công việc.'),
+            ('THAM-DA-LAM', 'BUILDING-ENGINEER', 'Kỹ sư xây dựng — bảo trì công trình đang khai thác',
+                'Quản lý tòa nhà', 'FULL_TIME', 'ONSITE', 1, 19000000, 28000000,
+                E'Công việc\n' ||
+                E'- Khảo sát hạng mục xuống cấp, lập kế hoạch sửa theo mức độ ảnh hưởng đến khách thuê và theo dõi nhà thầu. Đối chiếu khối lượng khi nghiệm thu và lưu lịch bảo hành.\n\n' ||
+                E'Yêu cầu\n' ||
+                '- Tốt nghiệp ngành xây dựng hoặc tương đương, đọc được bản vẽ và từng giám sát sửa chữa hoặc nghiệm thu công trình.')
+        ) AS fixtures(company_key, role_key, title, industry, employment_type, work_arrangement,
+            headcount, salary_min, salary_max, description)
+        WHERE fixtures.company_key = company_fixture.company_key
+        LOOP
+            fixture_key := 'CATALOGUE-' || company_fixture.company_key || '-' || posting.role_key;
+            SELECT count(*), min(e.job_id) INTO marker_count, job_id_value
+            FROM job_audit_events e
+            WHERE e.event_type = 'JOB_CREATED' AND e.facts ->> 'developmentFixture' = fixture_key;
+
+            IF marker_count > 1 OR (marker_count = 1 AND NOT EXISTS (
+                SELECT 1 FROM job_postings j WHERE j.id = job_id_value
+                    AND j.company_id = company_id_value AND j.creator_user_id = owner_id_value
+            )) THEN
+                RAISE EXCEPTION 'Mock catalogue Job Posting identifier collision for %; no data was seeded.', fixture_key;
+            END IF;
+            IF marker_count = 1 THEN CONTINUE; END IF;
+
+            -- Only create missing postings for eligible actors and Companies. Never restore
+            -- an Owner membership or remove a restriction as part of a rerun.
+            IF NOT EXISTS (SELECT 1 FROM companies c WHERE c.id = company_id_value
+                    AND c.verification_status = 'VERIFIED' AND NOT c.is_banned)
+              OR NOT EXISTS (SELECT 1 FROM users u WHERE u.id = owner_id_value
+                    AND u.role = 'USER' AND u.status = 'ACTIVE' AND u.email_verified)
+              OR NOT EXISTS (SELECT 1 FROM users u WHERE u.id = staff_id_value
+                    AND u.role = 'STAFF' AND u.status = 'ACTIVE')
+              OR NOT EXISTS (SELECT 1 FROM company_memberships m WHERE m.company_id = company_id_value
+                    AND m.user_id = owner_id_value AND m.role = 'OWNER' AND m.status = 'ACTIVE') THEN
+                RAISE EXCEPTION 'Mock catalogue Job Posting % needs an eligible Owner, Staff and Company; existing state was preserved.',
+                    fixture_key;
+            END IF;
+
+            content_value := jsonb_build_object(
+                'title', posting.title,
+                'description', posting.description,
+                'industry', posting.industry, 'employmentType', posting.employment_type,
+                'workArrangement', posting.work_arrangement, 'location', company_fixture.location,
+                'deadline', to_char(deadline_value AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+                'headcount', posting.headcount,
+                'compensation', jsonb_build_object('disclosed', true, 'minimum', posting.salary_min,
+                    'maximum', posting.salary_max, 'currency', 'VND', 'payPeriod', 'MONTH')
+            );
+
+            INSERT INTO job_postings(company_id, creator_user_id, status, owner_responsible, created_at, updated_at)
+            VALUES (company_id_value, owner_id_value, 'DRAFT', true, now(), now())
+            RETURNING id INTO job_id_value;
+            INSERT INTO job_posting_revisions(job_id, revision_number, content, state, creator_user_id,
+                submitter_user_id, submitted_at, reviewer_user_id, decided_at, version, created_at)
+            VALUES (job_id_value, 1, content_value, 'APPROVED', owner_id_value, owner_id_value,
+                now(), staff_id_value, now(), 2, now())
+            RETURNING id INTO revision_id_value;
+            UPDATE job_postings SET status = 'PUBLISHED', published_revision_id = revision_id_value,
+                approved_deadline = deadline_value, version = 2, updated_at = now()
+            WHERE id = job_id_value;
+            INSERT INTO job_audit_events(company_id, job_id, revision_id, actor_user_id, event_type, created_at, facts)
+            VALUES (company_id_value, job_id_value, revision_id_value, owner_id_value, 'JOB_CREATED', now(),
+                jsonb_build_object('ownerResponsible', true, 'developmentFixture', fixture_key));
+        END LOOP;
+    END LOOP;
+END;
+$$;
+
+-- GW-125 read fixtures for reference Candidate C-01 and source CV CV-01.
+-- The storage key is synthetic. The file-backed smoke test registers its own PDF.
+DO $$
+DECLARE
+    candidate_id_value CONSTANT UUID := 'a1250000-0000-4000-8000-000000000001';
+    cv_id_value CONSTANT UUID := 'a1250000-0000-4000-8000-000000000002';
+    candidate_username CONSTANT TEXT := 'demo_gw125_candidate_01';
+    candidate_email CONSTANT TEXT := 'candidate01@demo.guardwork.test';
+    candidate_phone CONSTANT TEXT := '0900000125';
+    cv_key CONSTANT TEXT := 'candidates/' || candidate_id_value || '/cvs/dev-seed-gw125-cv-01';
+    company companies%ROWTYPE;
+    source_cv candidate_cvs%ROWTYPE;
+    job job_postings%ROWTYPE;
+    revision job_posting_revisions%ROWTYPE;
+    fixture RECORD;
+    existing_app applications%ROWTYPE;
+    candidate_user_id BIGINT;
+    marker_count INTEGER;
+    marker_actor_id BIGINT;
+    job_id_value BIGINT;
+    applied_at_value TIMESTAMPTZ;
+    status_changed_at_value TIMESTAMPTZ;
+    review_actor_id BIGINT;
+    already_seeded BOOLEAN;
+BEGIN
+    SELECT p.user_id INTO candidate_user_id FROM candidate_profiles p WHERE p.id = candidate_id_value;
+    already_seeded := FOUND;
+
+    IF already_seeded THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM candidate_cvs cv
+            WHERE cv.id = cv_id_value AND cv.candidate_id = candidate_id_value AND cv.public_id = cv_key
+        ) THEN
+            RAISE EXCEPTION 'GW-125 Candidate or CV identifier collision (C-01 / CV-01).';
+        END IF;
+    ELSE
+        IF EXISTS (SELECT 1 FROM candidate_cvs WHERE id = cv_id_value OR public_id = cv_key) THEN
+            RAISE EXCEPTION 'GW-125 CV identifier collision (CV-01).';
+        END IF;
+        BEGIN
+            -- Same public demo password as the rest of the seed.
+            INSERT INTO users (username, email, first_name, last_name, password, role, status, email_verified)
+            VALUES (candidate_username, candidate_email, 'Lý', 'Minh Khôi',
+                '$2a$10$.Sw9NzCJH98UmXsd3ep4punGVyL7FwuBWXWykQDXbDi7wTSj3SK/S', 'USER', 'ACTIVE', true)
+            RETURNING id INTO candidate_user_id;
+        EXCEPTION WHEN unique_violation THEN
+            RAISE EXCEPTION 'GW-125 account identifier collision (%).', candidate_username;
+        END;
+        INSERT INTO candidate_profiles (id, user_id, skills, is_public)
+        VALUES (candidate_id_value, candidate_user_id, '["Java","SQL","Spring Boot","PostgreSQL","JUnit"]', false);
+        INSERT INTO candidate_cvs (id, candidate_id, file_name, file_size, content_type, public_id,
+            is_default, created_at, updated_at)
+        VALUES (cv_id_value, candidate_id_value, 'demo-candidate-01.pdf', 204800, 'application/pdf', cv_key,
+            true, now(), now())
+        RETURNING * INTO source_cv;
+    END IF;
+
+    SELECT * INTO STRICT company FROM companies WHERE tax_code = 'GW-DEMO-LOCAL-001' FOR UPDATE;
+    FOR fixture IN
+        SELECT * FROM (VALUES
+            ('GW125-JAVA-BACKEND-01', 'a1250000-0000-4000-8000-000000000101'::UUID, false),
+            ('GW125-JAVA-BACKEND-02', 'a1250000-0000-4000-8000-000000000102'::UUID, true)
+        ) AS fixtures(marker, application_id, reviewed)
+    LOOP
+        SELECT count(*), max(e.job_id), max(e.actor_user_id)
+        INTO marker_count, job_id_value, marker_actor_id
+        FROM job_audit_events e WHERE e.event_type = 'JOB_CREATED'
+          AND e.facts ->> 'developmentFixture' = fixture.marker;
+        SELECT * INTO job FROM job_postings WHERE id = job_id_value AND company_id = company.id FOR UPDATE;
+        IF marker_count <> 1 OR NOT FOUND
+            OR job.creator_user_id IS DISTINCT FROM company.owner_user_id
+            OR marker_actor_id IS DISTINCT FROM job.creator_user_id THEN
+            RAISE EXCEPTION 'GW-125 Job Posting identifier collision or missing marker (%).', fixture.marker;
+        END IF;
+
+        SELECT * INTO existing_app FROM applications WHERE id = fixture.application_id;
+        IF already_seeded THEN
+            -- Current posting and Application states may have changed since import.
+            IF NOT FOUND OR existing_app.candidate_id <> candidate_id_value
+                OR existing_app.job_id <> job.id OR existing_app.company_id <> company.id
+                OR NOT EXISTS (
+                    SELECT 1 FROM application_snapshots s WHERE s.application_id = fixture.application_id
+                      AND s.source_cv_id = cv_id_value AND s.cv_storage_key = cv_key
+                )
+                OR NOT EXISTS (
+                    SELECT 1 FROM application_status_history h WHERE h.application_id = fixture.application_id
+                      AND h.from_status IS NULL AND h.to_status = 'SUBMITTED'
+                      AND h.actor_user_id = candidate_user_id AND h.occurred_at = existing_app.applied_at
+                ) THEN
+                RAISE EXCEPTION 'GW-125 Application identifier collision or incomplete fixture (%, %).',
+                    fixture.application_id, fixture.marker;
+            END IF;
+            CONTINUE;
+        END IF;
+        IF FOUND OR EXISTS (SELECT 1 FROM applications a WHERE a.candidate_id = candidate_id_value AND a.job_id = job.id) THEN
+            RAISE EXCEPTION 'GW-125 Application identifier collision (%, %).', fixture.application_id, fixture.marker;
+        END IF;
+
+        SELECT * INTO revision FROM job_posting_revisions
+        WHERE id = job.published_revision_id AND job_id = job.id AND state = 'APPROVED';
+        applied_at_value := clock_timestamp();
+        IF NOT FOUND OR job.status <> 'PUBLISHED' OR job.staff_suspended
+            OR company.verification_status <> 'VERIFIED' OR company.is_banned
+            OR revision.decided_at IS NULL OR job.approved_deadline IS NULL
+            OR applied_at_value < greatest(job.created_at, revision.decided_at)
+            OR applied_at_value >= job.approved_deadline THEN
+            RAISE EXCEPTION 'GW-125 Job Posting % is ineligible for a new Application.', fixture.marker;
+        END IF;
+
+        status_changed_at_value := applied_at_value;
+        IF fixture.reviewed THEN
+            SELECT u.id INTO review_actor_id
+            FROM company_memberships m JOIN users u ON u.id = m.user_id
+            WHERE m.company_id = company.id AND m.user_id = company.owner_user_id
+              AND m.role = 'OWNER' AND m.status = 'ACTIVE' AND m.joined_at <= applied_at_value
+              AND u.status = 'ACTIVE' AND u.self_service_state = 'ACTIVE' AND u.email_verified;
+            IF NOT FOUND THEN
+                RAISE EXCEPTION 'GW-125 Job Posting % needs an eligible Company Owner for review.', fixture.marker;
+            END IF;
+            status_changed_at_value := greatest(clock_timestamp(), applied_at_value + interval '1 microsecond');
+        END IF;
+
+        INSERT INTO applications (id, candidate_id, job_id, company_id, submitted_revision_id,
+            status, version, applied_at, updated_at, status_changed_at)
+        VALUES (fixture.application_id, candidate_id_value, job.id, company.id, revision.id,
+            CASE WHEN fixture.reviewed THEN 'UNDER_REVIEW' ELSE 'SUBMITTED' END,
+            CASE WHEN fixture.reviewed THEN 1 ELSE 0 END,
+            applied_at_value, status_changed_at_value, status_changed_at_value);
+
+        INSERT INTO application_snapshots (application_id, full_name, email, phone_number, job_title, company_name,
+            source_cv_id, cv_storage_key, cv_storage_mode, cv_file_name, cv_content_type, cv_file_size, captured_at)
+        VALUES (fixture.application_id, 'Lý Minh Khôi', candidate_email, candidate_phone,
+            revision.content ->> 'title', company.name, source_cv.id, source_cv.public_id, 'SHARED',
+            source_cv.file_name, source_cv.content_type, source_cv.file_size, applied_at_value);
+
+        INSERT INTO candidate_cv_access_grants (id, application_id, epoch, cv_id, candidate_id, company_id,
+            storage_key, resource_type, file_name, content_type, file_size, granted_at)
+        VALUES (gen_random_uuid(), fixture.application_id, 1, source_cv.id, candidate_id_value, company.id,
+            source_cv.public_id, 'image', source_cv.file_name, source_cv.content_type, source_cv.file_size, applied_at_value);
+
+        INSERT INTO application_status_history (application_id, from_status, to_status, actor_user_id, occurred_at)
+        VALUES (fixture.application_id, NULL, 'SUBMITTED', candidate_user_id, applied_at_value);
+        IF fixture.reviewed THEN
+            INSERT INTO application_status_history (application_id, from_status, to_status, actor_user_id, occurred_at)
+            VALUES (fixture.application_id, 'SUBMITTED', 'UNDER_REVIEW', review_actor_id, status_changed_at_value);
+        END IF;
+    END LOOP;
 END;
 $$;
 

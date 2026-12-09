@@ -1,0 +1,372 @@
+{
+  "dataset": "GW-125-cv-review-v2",
+  "reviewStatus": "APPROVED",
+  "displayLabel": "CV mẫu · GuardWork",
+  "provenance": {
+    "candidateNames": {
+      "source": "https://github.com/faker-js/faker/tree/v10.6.0/src/locales/vi/person",
+      "seed": 125,
+      "method": "Selected surnames and given names from the locale data with Python's random.Random, normalized to NFC and deduplicated within the batch."
+    },
+    "experienceOrganizationNames": {
+      "source": "https://github.com/faker-js/faker/tree/v10.6.0/src/locales/vi/company",
+      "method": "Adapted the locale's prefix-and-surname pattern with Vietnamese company types and sector descriptors."
+    },
+    "careerContent": {
+      "source": "output/pdf/guardwork-mock-data.json",
+      "method": "Drafted career scenarios against sample job descriptions and Candidate skill sets in this historical local mock-data export. The export is not required to render the CVs."
+    },
+    "education": {
+      "method": "Used official Vietnamese school and program names as references. Candidate attendance, dates, coursework scenarios and outcomes are fictional."
+    }
+  },
+  "candidates": [
+    {
+      "candidateKey": "C-01",
+      "fullName": "Lý Minh Khôi",
+      "email": "candidate01@demo.guardwork.test",
+      "targetRole": "Lập trình viên Backend Java",
+      "referenceJobKey": "J-01",
+      "summary": "Lập trình viên Backend Java có hơn một năm phát triển API xử lý đơn hàng bằng Spring Boot. Quen viết truy vấn PostgreSQL, bổ sung kiểm thử và phối hợp với nhóm QA khi bàn giao tính năng.",
+      "skills": [
+        "Java",
+        "SQL",
+        "Spring Boot",
+        "PostgreSQL",
+        "JUnit",
+        "Spring Data JPA",
+        "Git"
+      ],
+      "experience": [
+        {
+          "organization": "Công ty TNHH Phần mềm Phan",
+          "role": "Lập trình viên Backend Java",
+          "startMonth": "2025-07",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Phát triển API tạo đơn hàng và tra cứu trạng thái, bổ sung kiểm tra dữ liệu đầu vào cho các trường bắt buộc.",
+            "Viết truy vấn lọc và phân trang đơn hàng trên PostgreSQL, đồng thời viết ca kiểm thử cho dữ liệu không hợp lệ.",
+            "Phối hợp với QA kiểm tra luồng hủy đơn; cập nhật quy tắc chuyển trạng thái và ví dụ phản hồi lỗi trong tài liệu API."
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "name": "API quản lý đăng ký học phần",
+          "startMonth": "2025-01",
+          "endMonth": "2025-04",
+          "highlights": [
+            "Xây dựng API Java để đăng ký học phần và dùng SQL để đối chiếu số chỗ còn lại.",
+            "Kiểm thử trường hợp đăng ký trùng và lớp đã hết chỗ bằng JUnit."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Cử nhân Công nghệ thông tin",
+          "startMonth": "2021-09",
+          "endMonth": "2025-06",
+          "institution": "Trường Đại học Khoa học tự nhiên, ĐHQG-HCM",
+          "highlights": [
+            "Học phần liên quan: Cơ sở dữ liệu, Lập trình hướng đối tượng."
+          ]
+        }
+      ],
+      "cv": {"key": "CV-01", "fileName": "demo-candidate-01.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-02",
+      "fullName": "Đỗ Phúc Điền",
+      "email": "candidate02@demo.guardwork.test",
+      "targetRole": "Lập trình viên Backend Java đầu nghề",
+      "referenceJobKey": "J-01",
+      "summary": "Mới tốt nghiệp ngành Kỹ thuật phần mềm, đã xây dựng chức năng mượn và trả sách trong đồ án nhóm. Muốn phát triển theo hướng Backend Java và đã thực hành thiết kế cơ sở dữ liệu, viết API và kiểm thử.",
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "MySQL",
+        "JUnit",
+        "Git"
+      ],
+      "experience": [],
+      "projects": [
+        {
+          "name": "Đồ án quản lý thư viện",
+          "startMonth": "2026-02",
+          "endMonth": "2026-06",
+          "highlights": [
+            "Thiết kế các bảng đầu sách, bản sao và lượt mượn, dùng khóa ngoại để liên kết dữ liệu.",
+            "Viết chức năng mượn, trả và tra cứu sách bằng Java. Viết truy vấn SQL để liệt kê lượt mượn quá hạn.",
+            "Viết API Spring Boot cho luồng mượn và trả; dùng JUnit kiểm tra trường hợp sách đã được mượn hoặc lượt mượn đã đóng.",
+            "Chuẩn bị dữ liệu mẫu và hướng dẫn chạy dự án để các thành viên có thể kiểm tra lại trên máy cá nhân."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Cử nhân Kỹ thuật phần mềm",
+          "startMonth": "2022-09",
+          "endMonth": "2026-06",
+          "institution": "Trường Đại học Công nghệ Thông tin, ĐHQG-HCM",
+          "highlights": [
+            "Học phần liên quan: Cơ sở dữ liệu, Phân tích và thiết kế phần mềm."
+          ]
+        }
+      ],
+      "cv": {"key": "CV-02", "fileName": "demo-candidate-02.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-03",
+      "fullName": "Tăng Kim Chi",
+      "email": "candidate03@demo.guardwork.test",
+      "targetRole": "Lập trình viên Backend Java",
+      "referenceJobKey": "J-01",
+      "summary": "Có kinh nghiệm kiểm thử API và đối chiếu dữ liệu bằng SQL. Đang chuyển hướng sang phát triển backend thông qua dự án Java cá nhân.",
+      "skills": [
+        "Kiểm thử API",
+        "SQL",
+        "Postman",
+        "Java cơ bản",
+        "Spring Boot cơ bản",
+        "JUnit"
+      ],
+      "experience": [
+        {
+          "organization": "Công ty TNHH Giải pháp Số Đoàn",
+          "role": "Nhân viên kiểm thử API",
+          "startMonth": "2024-08",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Viết ca kiểm thử cho API tạo tài khoản, cập nhật hồ sơ và tìm kiếm theo bộ lọc.",
+            "Dùng SQL để đối chiếu dữ liệu trả về với bản ghi trong môi trường thử nghiệm. Ghi nhận lỗi kèm bước tái hiện và kết quả mong đợi.",
+            "Duy trì bộ yêu cầu Postman cho các lỗi đã sửa để nhóm có thể chạy lại trước mỗi đợt phát hành."
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "name": "API theo dõi lỗi",
+          "startMonth": "2026-07",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Tự xây API Java để tạo và lọc phiếu lỗi, tận dụng các ca kiểm thử API đã quen thuộc.",
+            "Dùng Spring Boot và PostgreSQL để lưu lịch sử cập nhật; viết ca kiểm thử cho chuyển trạng thái không hợp lệ."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Cử nhân Hệ thống thông tin",
+          "startMonth": "2020-09",
+          "endMonth": "2024-06",
+          "institution": "Trường Đại học Công nghệ Thông tin, ĐHQG-HCM",
+          "highlights": [
+            "Học phần liên quan: Phân tích hệ thống, Cơ sở dữ liệu."
+          ]
+        }
+      ],
+      "cv": {"key": "CV-03", "fileName": "demo-candidate-03.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-04",
+      "fullName": "Phan Hồng Lĩnh",
+      "email": "candidate04@demo.guardwork.test",
+      "targetRole": "Kỹ sư Backend Java",
+      "referenceJobKey": "J-01",
+      "summary": "Kỹ sư Backend Java có hơn hai năm làm việc với Spring Boot và PostgreSQL. Phụ trách API xử lý đơn hàng, theo dõi truy vấn chậm và phối hợp bàn giao thay đổi với QA.",
+      "skills": [
+        "Java",
+        "SQL",
+        "Spring Boot",
+        "PostgreSQL",
+        "JUnit",
+        "Kiểm thử tích hợp",
+        "EXPLAIN ANALYZE"
+      ],
+      "experience": [
+        {
+          "organization": "Công ty TNHH Công nghệ Dữ liệu Bùi",
+          "role": "Kỹ sư Backend Java",
+          "startMonth": "2024-05",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Phát triển API tra cứu và cập nhật đơn hàng, thêm kiểm thử tích hợp cho phân trang và cập nhật trạng thái.",
+            "Dùng EXPLAIN ANALYZE để tìm truy vấn quét nhiều dòng. Điều chỉnh bộ lọc và chỉ mục trên dữ liệu kiểm thử rồi kiểm tra lại kế hoạch thực thi.",
+            "Bổ sung nhật ký cho tác vụ đồng bộ đơn và viết hướng dẫn xử lý khi tác vụ thất bại giữa chừng."
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "name": "Đối soát trạng thái đơn hàng",
+          "startMonth": "2026-01",
+          "endMonth": "2026-04",
+          "highlights": [
+            "Viết tác vụ định kỳ gom các đơn lệch trạng thái giữa hệ thống đặt hàng và kho để bộ phận vận hành kiểm tra.",
+            "Dùng mã đơn và nguồn sự kiện để tránh ghi trùng khi chạy lại cùng một lô dữ liệu."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Cử nhân Khoa học máy tính",
+          "startMonth": "2019-09",
+          "endMonth": "2023-06",
+          "institution": "Trường Đại học Khoa học tự nhiên, ĐHQG-HCM",
+          "highlights": [
+            "Học phần liên quan: Cấu trúc dữ liệu và giải thuật, Cơ sở dữ liệu."
+          ]
+        }
+      ],
+      "cv": {"key": "CV-04", "fileName": "demo-candidate-04.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-05",
+      "fullName": "Vũ Ngọc Hà",
+      "email": "candidate05@demo.guardwork.test",
+      "targetRole": "Điều phối kho",
+      "referenceJobKey": "J-02",
+      "summary": "Có kinh nghiệm điều phối nhập xuất và đối chiếu tồn kho trong kho bán lẻ. Từng dùng phần mềm quản lý kho và hỗ trợ bàn giao ca.",
+      "skills": [
+        "Phần mềm quản lý kho (WMS)",
+        "Kiểm kê luân phiên",
+        "Excel (SUMIFS, PivotTable)",
+        "Bàn giao ca"
+      ],
+      "experience": [
+        {
+          "organization": "Công ty TNHH Kho vận Lâm",
+          "role": "Nhân viên điều phối kho bán lẻ",
+          "startMonth": "2025-04",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Lập lịch nhận hàng, cập nhật phiếu nhập xuất trên phần mềm quản lý kho và bàn giao các lô chưa xử lý cuối ca.",
+            "Dùng bảng tính đối chiếu tồn kho theo mã hàng, phân nhóm chênh lệch và chuyển cho trưởng ca xác nhận.",
+            "Đối chiếu lịch xe với khu vực nhận hàng; báo sớm cho trưởng ca khi lô đến trễ hoặc thiếu chứng từ."
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "name": "Bảng theo dõi chênh lệch kiểm kê",
+          "startMonth": "2026-03",
+          "endMonth": "2026-05",
+          "highlights": [
+            "Chuẩn hóa bảng theo dõi theo mã hàng, vị trí và nguyên nhân; dùng PivotTable tổng hợp chênh lệch theo khu vực.",
+            "Thêm cột người xử lý và hạn xác nhận để ca sau tiếp tục theo dõi các dòng còn mở."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Cao đẳng Logistics",
+          "startMonth": "2022-09",
+          "endMonth": "2025-03",
+          "institution": "Trường Cao đẳng Kinh tế Đối ngoại",
+          "highlights": [
+            "Thực hành đối chiếu phiếu nhập, phiếu xuất và sổ tồn theo mã hàng."
+          ]
+        }
+      ],
+      "cv": {"key": "CV-05", "fileName": "demo-candidate-05.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-06",
+      "fullName": "Vũ Anh Hương",
+      "email": "candidate06@demo.guardwork.test",
+      "targetRole": "Điều phối kho đầu nghề",
+      "referenceJobKey": "J-02",
+      "summary": "Từng hỗ trợ trưởng ca phân việc, kiểm đếm hàng theo phiếu và bàn giao công việc còn lại. Muốn học thêm quy trình nhập xuất trên phần mềm quản lý kho.",
+      "skills": [
+        "Kiểm đếm theo phiếu",
+        "Quét mã vạch",
+        "Điều phối ca",
+        "Excel cơ bản"
+      ],
+      "experience": [
+        {
+          "organization": "Công ty TNHH Phân phối Đào",
+          "role": "Nhân viên hỗ trợ ca kho",
+          "startMonth": "2026-02",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Đọc mã hàng, kiểm đếm theo phiếu và báo trưởng ca khi số lượng thực tế có chênh lệch.",
+            "Cập nhật bảng bàn giao công việc tồn và hỗ trợ sắp xếp người phụ trách từng khu vực theo kế hoạch ca.",
+            "Tách hàng sai mã hoặc hỏng bao bì sang khu chờ, kèm mã vị trí và ảnh tình trạng để trưởng ca xử lý."
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "name": "Bài thực hành bàn giao ca kho",
+          "startMonth": "2025-10",
+          "endMonth": "2025-12",
+          "highlights": [
+            "Lập bảng bàn giao cho các lô chưa nhập xong, ghi số kiện đã kiểm, vị trí tạm và việc cần làm trong ca sau."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Trung cấp Logistics",
+          "startMonth": "2024-09",
+          "endMonth": "2026-01",
+          "institution": "Trường Cao đẳng Kinh tế Thành phố Hồ Chí Minh",
+          "highlights": [
+            "Thực hành kiểm đếm theo phiếu, dán nhãn và sắp xếp hàng theo vị trí."
+          ]
+        }
+      ],
+      "cv": {"key": "CV-06", "fileName": "demo-candidate-06.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-07",
+      "fullName": "Hoàng Hồng Thịnh",
+      "email": "candidate07@demo.guardwork.test",
+      "targetRole": "Thực tập sinh kiểm thử phần mềm",
+      "referenceJobKey": "J-03",
+      "summary": "Sinh viên có dự án viết ca kiểm thử hồi quy và tự động hóa một số luồng bằng Java. Có thể thực tập 20 giờ mỗi tuần.",
+      "skills": [
+        "Thiết kế ca kiểm thử",
+        "Kiểm thử hồi quy",
+        "Java",
+        "JUnit",
+        "Postman",
+        "Ghi nhận lỗi"
+      ],
+      "experience": [],
+      "projects": [
+        {
+          "name": "Dự án kiểm thử ứng dụng quản lý công việc",
+          "startMonth": "2026-06",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Viết ca kiểm thử cho đăng nhập, tạo công việc và lọc theo trạng thái.",
+            "Tự động hóa một số ca hồi quy bằng Java và JUnit. Ghi lỗi kèm dữ liệu đầu vào, kết quả thực tế và kết quả mong đợi.",
+            "Chạy lại ca lỗi sau khi nhóm sửa, ghi rõ phiên bản kiểm thử và đính kèm kết quả vào phiếu lỗi."
+          ]
+        },
+        {
+          "name": "Bài tập kiểm thử API danh sách công việc",
+          "startMonth": "2026-03",
+          "endMonth": "2026-05",
+          "highlights": [
+            "Dùng Postman kiểm tra bộ lọc trạng thái, trang rỗng và đầu vào sai kiểu; lưu yêu cầu mẫu để cả nhóm chạy lại."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Sinh viên ngành Công nghệ thông tin",
+          "startMonth": "2023-09",
+          "endMonth": null,
+          "institution": "Trường Đại học Khoa học tự nhiên, ĐHQG-HCM",
+          "highlights": [
+            "Học phần liên quan: Nhập môn lập trình, Cơ sở dữ liệu."
+          ]
+        }
+      ],
+      "cv": {"key": "CV-07", "fileName": "demo-candidate-07.pdf", "contentType": "application/pdf"}
+    }
+  ]
+}

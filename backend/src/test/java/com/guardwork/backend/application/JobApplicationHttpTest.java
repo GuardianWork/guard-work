@@ -11,6 +11,7 @@ import com.guardwork.backend.notification.service.NotificationDispatcher;
 import com.guardwork.backend.user.AccountPhone;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +46,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -54,7 +59,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class JobApplicationHttpTest {
 
     private static final String APPLICATIONS = "/api/candidate/applications";
+    private static final String CANDIDATE_CVS = "/api/candidate/cvs";
     private static final String PDF = "application/pdf";
+    private static final String REFERENCE_CV_BATCH_PROPERTY = "guardwork.test.reference-cv-batch";
 
     @Autowired WebApplicationContext context;
     @Autowired ObjectMapper mapper;
@@ -1116,6 +1123,75 @@ class JobApplicationHttpTest {
 
         http.perform(get(route, job.id() + 1, application).header("Authorization", owner))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = REFERENCE_CV_BATCH_PROPERTY, matches = ".+")
+    void gw125ReferencePdfSurvivesSourceCvDeletionAndRequiresApplicationAccess() throws Exception {
+        Path batch = Path.of(System.getProperty(REFERENCE_CV_BATCH_PROPERTY));
+        String fileName = "demo-candidate-01.pdf";
+        JsonNode manifest = mapper.readTree(batch.resolve("manifest.json").toFile());
+        assertThat(manifest.path("reviewStatus").asText()).isEqualTo("APPROVED");
+        assertThat(manifest.path("cvs")).anySatisfy(cv -> {
+            assertThat(cv.path("candidateKey").asText()).isEqualTo("C-01");
+            assertThat(cv.path("cvKey").asText()).isEqualTo("CV-01");
+            assertThat(cv.path("fileName").asText()).isEqualTo(fileName);
+        });
+        byte[] referencePdf = Files.readAllBytes(batch.resolve(fileName));
+        assertThat(referencePdf).startsWith("%PDF-".getBytes(StandardCharsets.US_ASCII));
+
+        String candidate = account("Lý", "Minh Khôi");
+        String owner = account();
+        long ownerId = userId(owner);
+        String unassignedRecruiter = account();
+        long recruiterId = userId(unassignedRecruiter);
+        database.update("UPDATE users SET email_verified=true WHERE id IN (?,?)", ownerId, recruiterId);
+        long company = company();
+        addOwner(company, ownerId);
+        addRecruiter(company, recruiterId);
+        Job job = publishedJob(company, ownerId);
+
+        String upload = http.perform(post(CANDIDATE_CVS + "/upload-url")
+                        .header("Authorization", candidate).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var target = mapper.treeToValue(mapper.readTree(upload).path("data"), CandidateCvStorage.UploadSignature.class);
+        assertThat(target.publicId()).startsWith("candidates/").contains("/cvs/");
+        storage.uploadPdf(target, fileName, referencePdf);
+
+        String registered = http.perform(post(CANDIDATE_CVS)
+                        .header("Authorization", candidate).contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("publicId", target.publicId(), "fileName", fileName))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.fileSize").value(referencePdf.length))
+                .andReturn().getResponse().getContentAsString();
+        UUID cvId = UUID.fromString(mapper.readTree(registered).path("data").path("id").asText());
+
+        String submitted = http.perform(post(APPLICATIONS)
+                        .header("Authorization", candidate).contentType(MediaType.APPLICATION_JSON)
+                        .content(submitBody(job.id(), cvId, "Lý Minh Khôi", null)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.status").value("SUBMITTED"))
+                .andReturn().getResponse().getContentAsString();
+        String applicationId = mapper.readTree(submitted).path("data").path("id").asText();
+        String download = "/api/companies/me/jobs/{jobId}/applications/{applicationId}/cv";
+
+        http.perform(get(download, job.id(), applicationId).header("Authorization", owner))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(content().bytes(referencePdf));
+
+        http.perform(delete(CANDIDATE_CVS + "/{id}", cvId).header("Authorization", candidate))
+                .andExpect(status().isOk());
+        http.perform(get(CANDIDATE_CVS).header("Authorization", candidate))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(0));
+
+        http.perform(get(download, job.id(), applicationId).header("Authorization", unassignedRecruiter))
+                .andExpect(status().isNotFound());
+        http.perform(get(download, job.id(), applicationId).header("Authorization", owner))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(referencePdf));
     }
 
     @Test
@@ -2593,11 +2669,15 @@ class JobApplicationHttpTest {
     }
 
     String account() throws Exception {
+        return account("Ánh", "Nguyễn");
+    }
+
+    String account(String firstName, String lastName) throws Exception {
         String name = "app_user_" + UUID.randomUUID().toString().replace("-", "");
         String email = name + "@example.vn";
         http.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of(
-                                "firstName", "Ánh", "lastName", "Nguyễn", "username", name,
+                                "firstName", firstName, "lastName", lastName, "username", name,
                                 "email", email, "password", "Password123"))))
                 .andExpect(status().isCreated());
         String response = http.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
@@ -2731,10 +2811,12 @@ class JobApplicationHttpTest {
     }
 
     static final class FakeCvStorage implements CandidateCvStorage {
+        private final Map<String, UploadSignature> uploadTargets = new ConcurrentHashMap<>();
         private final Map<String, StoredCvAsset> assets = new ConcurrentHashMap<>();
         private final Map<String, byte[]> contents = new ConcurrentHashMap<>();
 
         void reset() {
+            uploadTargets.clear();
             assets.clear();
             contents.clear();
         }
@@ -2747,8 +2829,17 @@ class JobApplicationHttpTest {
             contents.put(publicId, content);
         }
 
+        void uploadPdf(UploadSignature target, String fileName, byte[] content) {
+            String publicId = target.publicId();
+            assertThat(uploadTargets.remove(publicId)).as("issued upload target").isEqualTo(target);
+            put(new StoredCvAsset(publicId, "pdf", PDF, content.length, "image", fileName,
+                    AUTHENTICATED_ACCESS_MODE));
+            putContent(publicId, content.clone());
+        }
+
         void remove(String publicId) {
             assets.remove(publicId);
+            contents.remove(publicId);
         }
 
         boolean has(String publicId) {
@@ -2757,7 +2848,10 @@ class JobApplicationHttpTest {
 
         @Override
         public UploadSignature createUploadSignature(String publicId) {
-            throw new UnsupportedOperationException();
+            var target = new UploadSignature("https://fake.example/upload", "test", "0", "test", publicId,
+                    AUTHENTICATED_ACCESS_MODE);
+            uploadTargets.put(publicId, target);
+            return target;
         }
 
         @Override
@@ -2767,7 +2861,7 @@ class JobApplicationHttpTest {
 
         @Override
         public void delete(String publicId, String resourceType) {
-            assets.remove(publicId);
+            remove(publicId);
         }
 
         @Override

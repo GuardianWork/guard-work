@@ -1,0 +1,248 @@
+{
+  "dataset": "GW-125-cv-review-v1",
+  "reviewStatus": "APPROVED",
+  "displayLabel": "CV mẫu · GuardWork",
+  "provenance": {
+    "candidateNames": {
+      "source": "https://github.com/faker-js/faker/tree/v10.6.0/src/locales/vi/person",
+      "seed": 125,
+      "method": "Selected surnames and given names from the locale data with Python's random.Random, normalized to NFC and deduplicated within the batch."
+    },
+    "experienceOrganizationNames": {
+      "source": "https://github.com/faker-js/faker/tree/v10.6.0/src/locales/vi/company",
+      "method": "Adapted the locale's prefix-and-surname pattern with Vietnamese company types and sector descriptors."
+    },
+    "careerContent": {
+      "source": "output/pdf/guardwork-mock-data.json",
+      "method": "Drafted career scenarios against sample job descriptions and Candidate skill sets in this historical local mock-data export. The export is not required to render the CVs."
+    }
+  },
+  "candidates": [
+    {
+      "candidateKey": "C-01",
+      "fullName": "Lý Minh Khôi",
+      "email": "candidate01@demo.guardwork.test",
+      "targetRole": "Lập trình viên Backend Java",
+      "referenceJobKey": "J-01",
+      "summary": "Lập trình viên Backend Java có kinh nghiệm phát triển API quản lý đơn hàng với Spring Boot. Muốn củng cố kỹ năng viết và tối ưu truy vấn SQL.",
+      "skills": ["Java", "SQL", "Spring Boot", "PostgreSQL", "JUnit"],
+      "experience": [
+        {
+          "organization": "Công ty TNHH Phần mềm Phan",
+          "role": "Lập trình viên Backend Java",
+          "startMonth": "2025-07",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Phát triển API tạo đơn hàng và tra cứu trạng thái, bổ sung kiểm tra dữ liệu đầu vào cho các trường bắt buộc.",
+            "Viết truy vấn lọc và phân trang đơn hàng trên PostgreSQL, đồng thời viết ca kiểm thử cho dữ liệu không hợp lệ."
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "name": "API quản lý đăng ký học phần",
+          "startMonth": "2025-01",
+          "endMonth": "2025-04",
+          "highlights": [
+            "Xây dựng API Java để đăng ký học phần và dùng SQL để đối chiếu số chỗ còn lại."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Cử nhân Công nghệ thông tin",
+          "startMonth": "2021-09",
+          "endMonth": "2025-06"
+        }
+      ],
+      "cv": {"key": "CV-01", "fileName": "demo-candidate-01.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-02",
+      "fullName": "Đỗ Phúc Điền",
+      "email": "candidate02@demo.guardwork.test",
+      "targetRole": "Lập trình viên Backend Java đầu nghề",
+      "referenceJobKey": "J-01",
+      "summary": "Ứng viên mới tốt nghiệp đã xây dựng chức năng mượn và trả sách trong đồ án Java. Có thể thiết kế bảng quan hệ và viết truy vấn SQL cơ bản.",
+      "skills": ["Java", "SQL", "Mô hình dữ liệu quan hệ", "Git"],
+      "experience": [],
+      "projects": [
+        {
+          "name": "Đồ án quản lý thư viện",
+          "startMonth": "2026-02",
+          "endMonth": "2026-06",
+          "highlights": [
+            "Thiết kế các bảng đầu sách, bản sao và lượt mượn, dùng khóa ngoại để liên kết dữ liệu.",
+            "Viết chức năng mượn, trả và tra cứu sách bằng Java. Viết truy vấn SQL để liệt kê lượt mượn quá hạn."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Cử nhân Kỹ thuật phần mềm",
+          "startMonth": "2022-09",
+          "endMonth": "2026-06"
+        }
+      ],
+      "cv": {"key": "CV-02", "fileName": "demo-candidate-02.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-03",
+      "fullName": "Tăng Kim Chi",
+      "email": "candidate03@demo.guardwork.test",
+      "targetRole": "Lập trình viên Backend Java",
+      "referenceJobKey": "J-01",
+      "summary": "Có kinh nghiệm kiểm thử API và đối chiếu dữ liệu bằng SQL. Đang chuyển hướng sang phát triển backend thông qua dự án Java cá nhân.",
+      "skills": ["Kiểm thử API", "SQL", "Postman", "Java cơ bản"],
+      "experience": [
+        {
+          "organization": "Công ty TNHH Giải pháp Số Đoàn",
+          "role": "Nhân viên kiểm thử API",
+          "startMonth": "2024-08",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Viết ca kiểm thử cho API tạo tài khoản, cập nhật hồ sơ và tìm kiếm theo bộ lọc.",
+            "Dùng SQL để đối chiếu dữ liệu trả về với bản ghi trong môi trường thử nghiệm. Ghi nhận lỗi kèm bước tái hiện và kết quả mong đợi."
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "name": "API theo dõi lỗi",
+          "startMonth": "2026-07",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Tự xây API Java để tạo và lọc phiếu lỗi, tận dụng các ca kiểm thử API đã quen thuộc."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Cử nhân Hệ thống thông tin",
+          "startMonth": "2020-09",
+          "endMonth": "2024-06"
+        }
+      ],
+      "cv": {"key": "CV-03", "fileName": "demo-candidate-03.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-04",
+      "fullName": "Phan Hồng Lĩnh",
+      "email": "candidate04@demo.guardwork.test",
+      "targetRole": "Kỹ sư Backend Java",
+      "referenceJobKey": "J-01",
+      "summary": "Có hơn hai năm làm việc với Java và SQL, tập trung vào API Spring Boot và truy vấn PostgreSQL cho hệ thống quản lý đơn hàng.",
+      "skills": ["Java", "SQL", "Spring Boot", "PostgreSQL", "JUnit"],
+      "experience": [
+        {
+          "organization": "Công ty TNHH Công nghệ Dữ liệu Bùi",
+          "role": "Kỹ sư Backend Java",
+          "startMonth": "2024-05",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Phát triển API tra cứu và cập nhật đơn hàng, thêm kiểm thử tích hợp cho phân trang và cập nhật trạng thái.",
+            "Dùng EXPLAIN ANALYZE để tìm truy vấn quét nhiều dòng. Điều chỉnh bộ lọc và chỉ mục trên dữ liệu kiểm thử rồi kiểm tra lại kế hoạch thực thi."
+          ]
+        }
+      ],
+      "projects": [],
+      "education": [
+        {
+          "program": "Cử nhân Khoa học máy tính",
+          "startMonth": "2019-09",
+          "endMonth": "2023-06"
+        }
+      ],
+      "cv": {"key": "CV-04", "fileName": "demo-candidate-04.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-05",
+      "fullName": "Vũ Ngọc Hà",
+      "email": "candidate05@demo.guardwork.test",
+      "targetRole": "Điều phối kho",
+      "referenceJobKey": "J-02",
+      "summary": "Có kinh nghiệm điều phối nhập xuất và đối chiếu tồn kho trong kho bán lẻ. Từng dùng phần mềm quản lý kho và hỗ trợ bàn giao ca.",
+      "skills": ["Quản lý tồn kho", "Bảng tính", "Phần mềm quản lý kho", "Bàn giao ca"],
+      "experience": [
+        {
+          "organization": "Công ty TNHH Kho vận Lâm",
+          "role": "Nhân viên điều phối kho bán lẻ",
+          "startMonth": "2025-04",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Lập lịch nhận hàng, cập nhật phiếu nhập xuất trên phần mềm quản lý kho và bàn giao các lô chưa xử lý cuối ca.",
+            "Dùng bảng tính đối chiếu tồn kho theo mã hàng, phân nhóm chênh lệch và chuyển cho trưởng ca xác nhận."
+          ]
+        }
+      ],
+      "projects": [],
+      "education": [
+        {
+          "program": "Cao đẳng Logistics",
+          "startMonth": "2022-09",
+          "endMonth": "2025-03"
+        }
+      ],
+      "cv": {"key": "CV-05", "fileName": "demo-candidate-05.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-06",
+      "fullName": "Vũ Anh Hương",
+      "email": "candidate06@demo.guardwork.test",
+      "targetRole": "Điều phối kho đầu nghề",
+      "referenceJobKey": "J-02",
+      "summary": "Từng hỗ trợ trưởng ca phân việc, kiểm đếm hàng theo phiếu và bàn giao công việc còn lại. Muốn học thêm quy trình nhập xuất trên phần mềm quản lý kho.",
+      "skills": ["Điều phối ca", "Kiểm đếm theo phiếu", "Bàn giao ca", "Bảng tính cơ bản"],
+      "experience": [
+        {
+          "organization": "Công ty TNHH Phân phối Đào",
+          "role": "Nhân viên hỗ trợ ca kho",
+          "startMonth": "2026-02",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Đọc mã hàng, kiểm đếm theo phiếu và báo trưởng ca khi số lượng thực tế có chênh lệch.",
+            "Cập nhật bảng bàn giao công việc tồn và hỗ trợ sắp xếp người phụ trách từng khu vực theo kế hoạch ca."
+          ]
+        }
+      ],
+      "projects": [],
+      "education": [
+        {
+          "program": "Trung cấp Quản lý kho",
+          "startMonth": "2024-09",
+          "endMonth": "2026-01"
+        }
+      ],
+      "cv": {"key": "CV-06", "fileName": "demo-candidate-06.pdf", "contentType": "application/pdf"}
+    },
+    {
+      "candidateKey": "C-07",
+      "fullName": "Hoàng Hồng Thịnh",
+      "email": "candidate07@demo.guardwork.test",
+      "targetRole": "Thực tập sinh kiểm thử phần mềm",
+      "referenceJobKey": "J-03",
+      "summary": "Sinh viên có dự án viết ca kiểm thử hồi quy và tự động hóa một số luồng bằng Java. Có thể thực tập 20 giờ mỗi tuần.",
+      "skills": ["Java", "Kiểm thử tự động", "Kiểm thử hồi quy", "JUnit"],
+      "experience": [],
+      "projects": [
+        {
+          "name": "Dự án kiểm thử ứng dụng quản lý công việc",
+          "startMonth": "2026-06",
+          "endMonth": "2026-10",
+          "highlights": [
+            "Viết ca kiểm thử cho đăng nhập, tạo công việc và lọc theo trạng thái.",
+            "Tự động hóa một số ca hồi quy bằng Java và JUnit. Ghi lỗi kèm dữ liệu đầu vào, kết quả thực tế và kết quả mong đợi."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "program": "Đang học Công nghệ thông tin",
+          "startMonth": "2023-09",
+          "endMonth": null
+        }
+      ],
+      "cv": {"key": "CV-07", "fileName": "demo-candidate-07.pdf", "contentType": "application/pdf"}
+    }
+  ]
+}
