@@ -25,7 +25,8 @@ public class ActivityService {
   private static final Map<String,String> CATEGORIES = Map.of(
       "BAN_ACCOUNT","ACCOUNT_MANAGEMENT", "UNBAN_ACCOUNT","ACCOUNT_MANAGEMENT",
       "APPROVE_JOB_REVISION","JOB_MODERATION", "REJECT_JOB_REVISION","JOB_MODERATION",
-      "APPROVE_COMPANY","COMPANY_VERIFICATION", "REJECT_COMPANY","COMPANY_VERIFICATION", "REVIEW_COMPANY","COMPANY_VERIFICATION");
+      "APPROVE_COMPANY","COMPANY_VERIFICATION", "REJECT_COMPANY","COMPANY_VERIFICATION", "REVIEW_COMPANY","COMPANY_VERIFICATION",
+      "REPORT_IN_REVIEW","REPORT_MANAGEMENT", "REPORT_RESOLVED","REPORT_MANAGEMENT", "REPORT_REJECTED","REPORT_MANAGEMENT");
   public ActivityService(ActivityRepository repository, ObjectMapper json, Clock clock) {
     this.repository=repository; this.json=json; this.clock=clock;
   }
@@ -48,12 +49,13 @@ public class ActivityService {
       String category=value(input,"category"), action=value(input,"action"), type=value(input,"targetType"), id=value(input,"targetId");
       if (category!=null && !CATEGORIES.containsValue(category)) throw invalid();
       if (action!=null && !CATEGORIES.containsKey(action)) throw invalid();
-      if (type!=null && !Set.of("USER","COMPANY","JOB_POSTING").contains(type)) throw invalid();
+      if (type!=null && !Set.of("USER","COMPANY","JOB_POSTING","REPORT").contains(type)) throw invalid();
       if (action!=null && category!=null && !CATEGORIES.get(action).equals(category)) throw invalid();
       String selected=action==null ? category : CATEGORIES.get(action);
       if (type!=null && selected!=null && !(switch(selected) {
         case "ACCOUNT_MANAGEMENT" -> Set.of("USER","COMPANY").contains(type);
         case "JOB_MODERATION" -> "JOB_POSTING".equals(type);
+        case "REPORT_MANAGEMENT" -> "REPORT".equals(type);
         default -> "COMPANY".equals(type);
       })) throw invalid();
       if (id!=null) {
@@ -81,6 +83,7 @@ public class ActivityService {
     String field=switch(category) {
       case "ACCOUNT_MANAGEMENT" -> "COMPANY".equals(type) ? "isBanned" : "status";
       case "JOB_MODERATION" -> "reviewState";
+      case "REPORT_MANAGEMENT" -> "status";
       default -> "verificationStatus";
     };
     Object oldState=state(before,field), newState=state(after,field);
@@ -108,7 +111,8 @@ public class ActivityService {
     JsonNode value=node.path(field);
     return switch(field) {
       case "isBanned" -> value.isBoolean() ? value.booleanValue() : null;
-      case "status" -> enumValue(value,Set.of("ACTIVE","BANNED","SUSPENDED","DELETED"));
+      case "status" -> enumValue(value,Set.of("ACTIVE","BANNED","SUSPENDED","DELETED",
+          "OPEN","IN_REVIEW","RESOLVED","REJECTED"));
       case "verificationStatus" -> enumValue(value,Set.of("PENDING","VERIFIED","REJECTED"));
       default -> enumValue(value,Set.of("DRAFT","PENDING_REVIEW","APPROVED","REJECTED","WITHDRAWN"));
     };

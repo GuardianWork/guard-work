@@ -140,6 +140,23 @@ public class JobSearchService {
     return counts;
   }
 
+  /** Public details for the requested ids; ids outside the visibility boundary are omitted. */
+  public java.util.Map<Long, JobPublicationService.PublicDetail> publicDetailsForIds(
+      Collection<Long> jobIds) {
+    if (jobIds == null || jobIds.isEmpty()) return Map.of();
+    List<Long> visible = jobs.filterPublicJobIds(List.copyOf(jobIds), clock.instant());
+    Map<Long, JobPublicationService.PublicDetail> details = new HashMap<>();
+    for (JobPublicationService.PublicDetail detail : loadDetails(visible)) {
+      details.put(detail.id(), detail);
+    }
+    return details;
+  }
+
+  public boolean isPublicJob(Long jobId) {
+    return jobId != null
+        && !jobs.filterPublicJobIds(List.of(jobId), clock.instant()).isEmpty();
+  }
+
   private List<JobPublicationService.PublicDetail> loadDetails(List<Long> jobIds) {
     List<JobPublicationService.PublicDetail> content = new ArrayList<>();
     if (jobIds.isEmpty()) return content;

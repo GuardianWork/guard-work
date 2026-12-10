@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,6 +47,13 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
             @Param("status") String status, Pageable pageable);
 
     boolean existsByCandidateIdAndJobId(UUID candidateId, Long jobId);
+
+    /** Candidates among the given profiles who were actually hired by the company. */
+    @Query("select distinct a.candidateId from JobApplication a "
+            + "where a.companyId = :companyId and a.status = 'HIRED' "
+            + "and a.candidateId in :candidateIds")
+    List<UUID> findHiredCandidateIds(
+            @Param("companyId") Long companyId, @Param("candidateIds") Collection<UUID> candidateIds);
 
     Optional<JobApplication> findByCandidateIdAndJobId(UUID candidateId, Long jobId);
 

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -86,6 +87,55 @@ class UserReportHttpTest {
     http.perform(get("/api/staff/reports").param("targetType", "COMPANY").param("status", "OPEN")
         .header("Authorization", staff.token())).andExpect(status().isOk())
         .andExpect(jsonPath("$.data.content[?(@.id == " + id + ")].complaint").value(complaint));
+  }
+
+  @Test void staffCanTriageAReportAndTheDecisionIsAudited() throws Exception {
+    var user = account("USER"); var staff = account("STAFF");
+    var created = http.perform(multipart("/api/reports")
+        .file(report("COMPANY", "" + company(), "Yêu cầu đặt cọc trước khi làm việc"))
+        .header("Authorization", user.token())).andExpect(status().isCreated())
+        .andReturn().getResponse().getContentAsString();
+    long id = json.readTree(created).path("data").path("id").asLong();
+
+    http.perform(patch("/api/staff/reports/" + id)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(json.writeValueAsBytes(Map.of("status", "IN_REVIEW")))
+        .header("Authorization", staff.token())).andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("IN_REVIEW"));
+
+    http.perform(patch("/api/staff/reports/" + id)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(json.writeValueAsBytes(Map.of(
+            "status", "RESOLVED", "processingOutcome", "Đã liên hệ công ty và xác minh")))
+        .header("Authorization", staff.token())).andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("RESOLVED"))
+        .andExpect(jsonPath("$.data.processingOutcome").value("Đã liên hệ công ty và xác minh"));
+
+    http.perform(patch("/api/staff/reports/" + id)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(json.writeValueAsBytes(Map.of("status", "OPEN")))
+        .header("Authorization", staff.token())).andExpect(status().isBadRequest());
+    http.perform(patch("/api/staff/reports/" + id)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(json.writeValueAsBytes(Map.of("status", "REJECTED")))
+        .header("Authorization", user.token())).andExpect(status().isForbidden());
+
+    assertThat(db.queryForObject(
+        "SELECT count(*) FROM audit_logs WHERE action='REPORT_RESOLVED' AND target_id=?",
+        Integer.class, Long.toString(id))).isEqualTo(1);
+    assertThat(db.queryForObject(
+        "SELECT count(*) FROM audit_logs WHERE action='REPORT_IN_REVIEW' AND target_id=?",
+        Integer.class, Long.toString(id))).isEqualTo(1);
+
+    http.perform(get("/api/staff/me/activities").param("category", "REPORT_MANAGEMENT")
+        .header("Authorization", staff.token())).andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.content[0].category").value("REPORT_MANAGEMENT"))
+        .andExpect(jsonPath("$.data.content[0].action").value("RESOLVE_REPORT"))
+        .andExpect(jsonPath("$.data.content[0].targetType").value("REPORT"))
+        .andExpect(jsonPath("$.data.content[0].targetId").value(Long.toString(id)))
+        .andExpect(jsonPath("$.data.content[0].changes[0].field").value("status"))
+        .andExpect(jsonPath("$.data.content[0].changes[0].before").value("IN_REVIEW"))
+        .andExpect(jsonPath("$.data.content[0].changes[0].after").value("RESOLVED"));
   }
 
   @Test void evidenceIsRetainedPrivatelyAndDownloadedOnlyWithinItsReport() throws Exception {

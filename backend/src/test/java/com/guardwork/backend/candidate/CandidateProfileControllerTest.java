@@ -101,6 +101,7 @@ class CandidateProfileControllerTest {
                 "Jane", "Doe",
                 "0987654321",
                 "https://example.com/new-avatar.png",
+                null,
                 List.of("Java", "Spring"),
                 List.of(new ExperienceEntry("Corp", "Engineer", "2020-01", null, "6 years")),
                 List.of(new EducationEntry("Uni", "MSc", "2015", "2018", "Computer Science")),
@@ -128,6 +129,7 @@ class CandidateProfileControllerTest {
     void updateProfile_rejectsInvalidNestedExperience() throws Exception {
         UpdateCandidateProfileRequest request = new UpdateCandidateProfileRequest(
                 "Jane", "Doe",
+                null,
                 null,
                 null,
                 null,

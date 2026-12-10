@@ -53,6 +53,7 @@ public class CandidateProfileController {
                 profile.getFirstName(),
                 profile.getLastName(),
                 profile.getAvatarUrl(),
+                profile.getAbout(),
                 profile.getPhoneNumber(),
                 profile.getSkills(),
                 profile.getExperience(),
