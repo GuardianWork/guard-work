@@ -14,6 +14,7 @@ public record CandidateProfileResponse(
         String firstName,
         String lastName,
         String avatarUrl,
+        String about,
         String phoneNumber,
         List<String> skills,
         List<ExperienceEntry> experience,

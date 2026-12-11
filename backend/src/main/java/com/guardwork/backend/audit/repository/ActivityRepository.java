@@ -14,6 +14,7 @@ public interface ActivityRepository extends JpaRepository<AuditLog,Long> {
           WHEN a.action IN ('ACCOUNT_BANNED','ACCOUNT_UNBANNED') AND a.target_type IN ('USER','COMPANY') THEN 'ACCOUNT_MANAGEMENT'
           WHEN a.action IN ('JOB_REVISION_APPROVED','JOB_REVISION_REJECTED') AND a.target_type='JOB_REVISION' THEN 'JOB_MODERATION'
           WHEN a.action='COMPANY_VERIFICATION' AND a.target_type='COMPANY' THEN 'COMPANY_VERIFICATION'
+          WHEN a.action IN ('REPORT_IN_REVIEW','REPORT_RESOLVED','REPORT_REJECTED') AND a.target_type='REPORT' THEN 'REPORT_MANAGEMENT'
         END AS category,
         CASE a.action
           WHEN 'ACCOUNT_BANNED' THEN 'BAN_ACCOUNT'
@@ -22,6 +23,9 @@ public interface ActivityRepository extends JpaRepository<AuditLog,Long> {
           WHEN 'JOB_REVISION_REJECTED' THEN 'REJECT_JOB_REVISION'
           WHEN 'COMPANY_VERIFICATION' THEN CASE a.new_payload->>'verificationStatus'
             WHEN 'VERIFIED' THEN 'APPROVE_COMPANY' WHEN 'REJECTED' THEN 'REJECT_COMPANY' ELSE 'REVIEW_COMPANY' END
+          WHEN 'REPORT_IN_REVIEW' THEN 'REVIEW_REPORT'
+          WHEN 'REPORT_RESOLVED' THEN 'RESOLVE_REPORT'
+          WHEN 'REPORT_REJECTED' THEN 'REJECT_REPORT'
         END AS activity_action,
         CASE WHEN a.target_type='JOB_REVISION' THEN 'JOB_POSTING' ELSE a.target_type END AS activity_type,
         CASE WHEN a.target_type='JOB_REVISION' THEN r.job_id::text ELSE a.target_id END AS activity_target

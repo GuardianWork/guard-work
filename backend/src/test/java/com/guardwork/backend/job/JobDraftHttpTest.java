@@ -5,7 +5,6 @@ import static com.guardwork.backend.CompanyDossierFixtures.completeDossier;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.guardwork.backend.notification.service.NotificationDispatcher;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -243,6 +242,19 @@ class JobDraftHttpTest {
                 .andExpect(jsonPath("$.data.totalElements").value(1)).andExpect(jsonPath("$.data.content[0].id").value(id));
     }
 
+    @Test void olderClientsCanSaveDraftsWithRetiredScreeningQuestions() throws Exception {
+        String owner = account(); createdCompany(owner);
+        var draft = create(owner, Map.of("title", "Original", "screeningQuestions", List.of()));
+        assertThat(draft.path("workingRevision").path("content").has("screeningQuestions")).isFalse();
+
+        http.perform(put(JOBS + "/" + draft.path("id").asLong() + "/draft")
+                .header("Authorization", owner).contentType(MediaType.APPLICATION_JSON)
+                .content(saveBody(draft, Map.of("title", "Updated", "screeningQuestions", "obsolete"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.workingRevision.content.title").value("Updated"))
+                .andExpect(jsonPath("$.data.workingRevision.content.screeningQuestions").doesNotHaveJsonPath());
+    }
+
     @Test void draftContentBoundsAreStructuralAndListsStayScoped() throws Exception {
         String owner = account(); createdCompany(owner);
         create(owner, Map.of("title", "😀".repeat(200)));
@@ -256,10 +268,7 @@ class JobDraftHttpTest {
                 Map.<String, Object>of("compensation", Map.of("minimum", -1)),
                 Map.<String, Object>of("compensation", Map.of("minimum", 1.001)),
                 Map.<String, Object>of("compensation", Map.of("currency", "EUR")),
-                Map.<String, Object>of("compensation", Map.of("unknown", true)),
-                Map.<String, Object>of("screeningQuestions", Collections.nCopies(11, Map.of())),
-                Map.<String, Object>of("screeningQuestions", List.of(Map.of("key", "not-a-uuid"))),
-                Map.<String, Object>of("screeningQuestions", List.of(Map.of("options", List.of("a", " a ")))))) {
+                Map.<String, Object>of("compensation", Map.of("unknown", true)))) {
             http.perform(post(JOBS).header("Authorization", owner).contentType(MediaType.APPLICATION_JSON)
                     .content(mapper.writeValueAsString(Map.of("content", invalid))))
                     .andExpect(status().isBadRequest());

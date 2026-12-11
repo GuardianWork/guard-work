@@ -70,13 +70,13 @@ An approved revision is immutable. Editing candidate-facing content creates anot
 | ID | Requirement |
 |---|---|
 | GW-JP-010 | An authorized Company Member may create and save an incomplete revision as a draft. |
-| GW-JP-011 | Submission shall require complete candidate-facing content, a future deadline, permitted screening questions, a verified non-suspended Company, and at least one assigned Recruiter. |
+| GW-JP-011 | Submission shall require complete candidate-facing content, a future deadline, a verified non-suspended Company, and at least one assigned Recruiter. |
 | GW-JP-012 | Required candidate-facing content shall include title, a complete description, employment type, work arrangement, location/remote eligible area and future deadline. Separate narrative fields are not required. Headcount and compensation are optional. |
 | GW-JP-013 | Compensation may be omitted. When supplied, it shall explicitly provide a valid disclosed range with currency and pay period or select Compensation not disclosed. |
 | GW-JP-014 | A valid compensation range shall have a minimum less than or equal to its maximum and shall not use misleading placeholders. |
-| GW-JP-015 | Screening questions may be short-text, single-choice, yes/no, or numeric and may be required. |
-| GW-JP-016 | Screening answers shall not automatically reject, rank, select, or hire Candidates in the baseline. |
-| GW-JP-016A | A Job Posting Revision shall contain no more than ten screening questions. |
+| GW-JP-015 | Superseded by GW-146, which retires Screening Questions. |
+| GW-JP-016 | The baseline shall not automatically reject, rank, select, or hire Candidates. |
+| GW-JP-016A | Superseded by GW-146. |
 | GW-JP-017 | Submission shall show a candidate-facing preview and require confirmation. |
 | GW-JP-018 | Submitting a revision shall make that exact revision immutable and place it in `PENDING_REVIEW`. |
 | GW-JP-019 | An authorized member may withdraw a pending revision before a moderation decision, then edit a draft derived from it. |
@@ -90,7 +90,7 @@ An approved revision is immutable. Editing candidate-facing content creates anot
 | GW-JP-022 | A moderation rejection shall preserve the reviewed revision, decision, reason, reviewer, and time. |
 | GW-JP-023 | Resubmission after rejection shall create a new review attempt without overwriting prior history. |
 | GW-JP-024 | A published Job Posting shall continue showing its Published Revision while a material edit is pending review. |
-| GW-JP-025 | Material edits update the title, complete description, employment type, work arrangement, location/eligible work area and deadline. Optional headcount, compensation and screening questions may also change. |
+| GW-JP-025 | Material edits update the title, complete description, employment type, work arrangement, location/eligible work area and deadline. Optional headcount and compensation may also change. |
 | GW-JP-026 | Job Assignments, internal notes, and internal labels shall not change the Published Revision or require content moderation. |
 | GW-JP-027 | Platform Removal shall make the Job Posting unavailable to Candidates, stop new Applications, preserve evidence, notify authorized Company Members, and expose an appeal route when the enforcement policy permits. |
 
@@ -170,7 +170,7 @@ An approved revision is immutable. Editing candidate-facing content creates anot
 9. Platform Removal remains distinguishable from Company closure.
 10. The final Recruiter is unassigned without deleting the Job Posting or Applications.
 11. Notification delivery failure does not roll back a committed Job Posting action.
-12. A revision with more than ten screening questions cannot be submitted for review.
+12. The retired Screening Questions field is unavailable in Job Posting authoring and review.
 
 ## 8. Dependencies and unresolved contracts
 

@@ -212,20 +212,6 @@ entity job_posting_events #FFF1D6 {
   occurred_at : TIMESTAMPTZ
   sequence_no : BIGINT
 }
-entity screening_questions #FFF1D6 {
-  id : UUID [PK]
-  revision_id : UUID [FK job_posting_revisions.id]
-  position : INTEGER
-  question_type : VARCHAR(30)
-  prompt : TEXT
-  is_required : BOOLEAN
-}
-entity screening_options #FFF1D6 {
-  id : UUID [PK]
-  question_id : UUID [FK screening_questions.id]
-  position : INTEGER
-  label : VARCHAR(500)
-}
 }
 package "Applications proposals" {
 entity applications #FFF1D6 {
@@ -559,8 +545,6 @@ users |o..o{ job_assignments : ended_by_user_id
 job_postings ||..o{ job_posting_events : job_id
 job_posting_revisions |o..o{ job_posting_events : revision_id
 users |o..o{ job_posting_events : actor_user_id
-job_posting_revisions ||..o{ screening_questions : revision_id
-screening_questions ||..o{ screening_options : question_id
 candidate_profiles ||..o{ applications : candidate_id
 job_postings ||..o{ applications : job_id
 job_posting_revisions ||..o{ applications : submitted_revision_id

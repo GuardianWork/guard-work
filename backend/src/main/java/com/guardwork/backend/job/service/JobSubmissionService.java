@@ -84,6 +84,7 @@ public class JobSubmissionService {
         throw conflict("40981 JOB_DEADLINE_PASSED: Future deadline required");
     }
     if (!issues.isEmpty()) throw DraftContent.invalid(issues.getFirst().field());
+    revision.setContent(content.stripRetiredFields(revision.getContent()));
     revision.setState("PENDING_REVIEW");
     revision.setSubmitterUserId(actor);
     revision.setSubmittedAt(clock.instant());

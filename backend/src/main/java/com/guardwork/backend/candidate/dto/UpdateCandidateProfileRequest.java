@@ -24,6 +24,9 @@ public record UpdateCandidateProfileRequest(
         @Size(max = 512, message = "Avatar URL must be at most 512 characters")
         String avatarUrl,
 
+        @Size(max = 1000, message = "About must be at most {max} characters")
+        String about,
+
         @Size(max = ValidationConstants.MAX_SKILLS, message = "At most {max} skills are allowed")
         List<@Size(max = ValidationConstants.MAX_SKILL_LENGTH, message = "Each skill must be at most {max} characters")
         String> skills,

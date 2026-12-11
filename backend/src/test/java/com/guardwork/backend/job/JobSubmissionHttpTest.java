@@ -8,7 +8,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -161,7 +160,7 @@ class JobSubmissionHttpTest {
         assertThat(database.queryForObject("SELECT count(*) FROM job_audit_events WHERE job_id=? AND event_type IN ('JOB_REVISION_SUBMITTED','JOB_REVISION_WITHDRAWN')",Long.class,job)).isEqualTo(2);
     }
 
-    @Test void submissionRejectsIncompleteCompensationQuestionsAndCurrentEligibility() throws Exception {
+    @Test void submissionRejectsIncompleteCompensationAndCurrentIneligibility() throws Exception {
         String owner=account(); long company=createdCompany(owner); var draft=create(owner,complete());
         String route=JOBS+"/"+draft.path("id").asLong()+"/revisions/"+draft.path("workingRevision").path("id").asLong()+"/submit";
         http.perform(post(route).header("Authorization",owner).contentType(MediaType.APPLICATION_JSON).content(confirm(draft,true)))
@@ -172,9 +171,7 @@ class JobSubmissionHttpTest {
             .andExpect(status().isConflict()).andExpect(jsonPath("$.message").value(Matchers.containsString("JOB_RESPONSIBILITY_REQUIRED")));
         for (var fields:List.of(Map.<String,Object>of("compensation",Map.of("disclosed",false,"minimum",1)),
             Map.<String,Object>of("compensation",Map.of("disclosed",true,"minimum",5,"maximum",1,"currency","USD","payPeriod","MONTH")),
-            Map.<String,Object>of("compensation",Map.of("disclosed",true,"minimum",1.5,"maximum",2,"currency","VND","payPeriod","MONTH")),
-            Map.<String,Object>of("screeningQuestions",List.of(Map.of("key",UUID.randomUUID().toString(),"type","YES_NO","prompt","Question?","required",true,"options",List.of("a","b")))),
-            Map.<String,Object>of("screeningQuestions",List.of(Map.of("type","SINGLE_CHOICE","prompt","Question?"))))) {
+            Map.<String,Object>of("compensation",Map.of("disclosed",true,"minimum",1.5,"maximum",2,"currency","VND","payPeriod","MONTH")))) {
           var invalid=complete(); invalid.putAll(fields); var d=create(owner,invalid);
           http.perform(post(JOBS+"/"+d.path("id").asLong()+"/revisions/"+d.path("workingRevision").path("id").asLong()+"/submit")
             .header("Authorization",owner).contentType(MediaType.APPLICATION_JSON).content(confirm(d,true))).andExpect(status().isBadRequest());
@@ -203,13 +200,6 @@ class JobSubmissionHttpTest {
         c.put("description", "Dòng một\nDòng hai");
         c.put("location", "Hồ Chí Minh");
         c.put("employmentType", "FULL_TIME");c.put("workArrangement", "ONSITE");c.put("headcount",2);
-        var questions=new ArrayList<Map<String,Object>>();
-        for(String type:List.of("SHORT_TEXT","SINGLE_CHOICE","YES_NO","NUMERIC")) {
-          var q=new LinkedHashMap<String,Object>();q.put("key",UUID.randomUUID().toString());q.put("type",type);
-          q.put("prompt","Câu hỏi "+type);q.put("required",true);
-          if(type.equals("SINGLE_CHOICE"))q.put("options",List.of("Một","Hai"));questions.add(q);
-        }
-        c.put("screeningQuestions",questions);
         c.put("deadline","2099-12-01T12:00:00+07:00");c.put("compensation",Map.of("disclosed",false));return c;
     }
     String confirm(JsonNode d,boolean confirmed)throws Exception {

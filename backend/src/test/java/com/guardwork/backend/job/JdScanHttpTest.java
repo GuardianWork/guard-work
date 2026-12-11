@@ -140,6 +140,42 @@ class JdScanHttpTest {
     assertThat(request(owner, path, edited).path("scanId").asLong()).isNotEqualTo(scan.path("scanId").asLong());
   }
 
+  @Test void retiredQuestionsAreHiddenFromOldScansAndExcludedFromNewScans() throws Exception {
+    String owner = owner();
+    String description = "Nội dung cần phân tích.";
+    JsonNode job = create(owner, description);
+    long revision = job.path("workingRevision").path("id").asLong();
+    String oldQuestion = "Câu hỏi cũ chỉ có trong lịch sử";
+    var oldContent = mapper.createObjectNode();
+    oldContent.put("description", description);
+    oldContent.putArray("screeningQuestions").addObject().put("prompt", oldQuestion);
+    oldContent.put("title", job.path("workingRevision").path("content").path("title").asText());
+    String snapshot = mapper.writeValueAsString(oldContent);
+    String hash = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+        .digest(snapshot.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    database.update("UPDATE job_posting_revisions SET content=CAST(? AS jsonb) WHERE id=?", snapshot, revision);
+    long company = job.path("companyId").asLong();
+    long oldScan = database.queryForObject(
+        "INSERT INTO jd_scan_runs(company_id,input_hash,input_content,analysis_text,profile,legal_snapshot,"
+            + "mode,as_of_date,status,available_at,created_at) "
+            + "VALUES (?,?,CAST(? AS jsonb),?,'legacy','legacy','stub',CURRENT_DATE,'QUEUED',?,now()) RETURNING id",
+        Long.class, company, hash, snapshot, oldQuestion, java.sql.Timestamp.from(clock.instant()));
+    database.update("INSERT INTO jd_revision_scans(company_id,job_id,revision_id,revision_version,scan_run_id,"
+            + "requested_by,created_at) SELECT ?,job_id,id,version,?,creator_user_id,now()"
+            + " FROM job_posting_revisions WHERE id=?", company, oldScan, revision);
+
+    String path = scanPath(job);
+    http.perform(get(path + "/" + oldScan).header("Authorization", owner)).andExpect(status().isNotFound());
+    http.perform(get(path + "/latest").header("Authorization", owner)
+        .param("expectedRevisionVersion", job.path("workingRevision").path("version").asText()))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
+    assertThat(queue.claim()).isEmpty();
+    var fresh = request(owner, path, job);
+    assertThat(fresh.path("scanId").asLong()).isNotEqualTo(oldScan);
+    assertThat(fresh.path("analysisText").asText()).contains(description)
+        .doesNotContain("screeningQuestions", oldQuestion);
+  }
+
   @Test void workerPersistsTheAdapterReportAndCompletedResultIsReused() throws Exception {
     String owner = owner();
     JsonNode job = create(owner, "JD chạy qua worker " + UUID.randomUUID());

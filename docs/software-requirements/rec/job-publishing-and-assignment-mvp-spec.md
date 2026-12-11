@@ -6,14 +6,16 @@
 | Project | GuardWork |
 | Module | Job Publishing and Assignments |
 | File | `job-publishing-and-assignment-mvp-spec.md` |
-| Version | 0.4.0 |
-| Date / Last Updated | 2026-11-24 |
+| Version | 0.5.0 |
+| Date / Last Updated | 2026-12-09 |
 | Owner | Thinh |
 | Named human approver | Thinh (retained from baseline) |
 | Status | Approved |
 | Ticket / branch | GW-78 / `GW-78-implement-job-publishing-and-assignment` |
 
 ## Change note
+
+GW-146 retires Screening Questions from Job Publishing with user approval. Submitted Job Posting Revisions and scan records remain stored. Product workflows omit the retired field and scans based on it.
 
 GW-93 adds the explicitly user-approved Staff suspension and posting-event history extension documented in [GW-SR-ADM-JOB-93](../adm/staff-job-management-contract.md). Other GW-78 requirements and the original approval metadata remain unchanged.
 
@@ -67,9 +69,10 @@ Only PUBLISHED and PAUSED jobs undergo deadline expiry. CLOSED remains CLOSED af
 | JP78-010 | Authorized eligible members may create incomplete drafts before Company verification. Company suspension blocks private operations. All private job operations require an active User with verified account email; personal phone proof is not required. Preserve active User/membership, role/assignment and Company verification gates; use the scoped route exceptions in the contract for pre-verification drafts, public detail and own-inbox access. |
 | JP78-011 | Save incomplete drafts within type, enum, length and size limits. Submission requires complete content, a future exact deadline, verified non-suspended Company, eligible submitter and at least one responsible person. Return field-specific validation information through the existing scoped response convention. |
 | JP78-012 | Required content comprises title, one complete Job Description in `description`, employment type, work arrangement, location/eligible work area, and a strictly future deadline. Responsibilities, qualifications, experience expectations and benefits may be described within `description`; they are not separate required fields. Headcount and compensation are optional. If compensation is supplied, the disclosure and range rules in JP78-013 apply. Candidates apply through GuardWork. |
-| JP78-013 | Narrative text is plain text with line breaks and Vietnamese Unicode. Screening questions are optional, capped at ten, ordered and typed SHORT_TEXT, SINGLE_CHOICE, YES_NO or NUMERIC, each with an explicit required flag. A supplied compensation object must explicitly select disclosed or not disclosed; disclosed compensation requires a valid range, currency and pay period, while not-disclosed compensation cannot contain salary values. No automated ranking or rejection. Answer collection is out of scope. |
+| JP78-013 | Narrative text is plain text with line breaks and Vietnamese Unicode. A supplied compensation object must explicitly select disclosed or not disclosed; disclosed compensation requires a valid range, currency and pay period, while not-disclosed compensation cannot contain salary values. No automated ranking or rejection. |
+| GW146-001 | Recruiter authoring, Platform Staff moderation, Candidate-facing content and JD analysis omit Screening Questions. Legacy clients may send the retired field. The backend discards it. Existing submitted revisions and scans retain their stored snapshots. Users can request a fresh scan of the remaining content. |
 | JP78-014 | Preview returns the exact candidate-facing draft projection and validation issues. Submission requires explicit confirmation and the previewed current version; stale content cannot be submitted through an old confirmation. GW-78 delivers the backend contract; frontend preview display is later client work. |
-| JP78-015 | Submission preserves exact content. Withdrawal before a decision marks the reviewed revision WITHDRAWN; create a separate derived draft to edit. Rejection retains its reason, reviewer and time; correction likewise derives a new draft. Every resubmission receives a distinct revision identity/review attempt. |
+| JP78-015 | Submission freezes the supported content shown in preview. The retired field is removed from an existing draft when it is submitted. Withdrawal before a decision marks the reviewed revision WITHDRAWN; create a separate derived draft to edit. Rejection retains its reason, reviewer and time; correction likewise derives a new draft. Every resubmission receives a distinct revision identity/review attempt. |
 | JP78-016 | First approval publishes immediately. Later approval replaces Published Revision but preserves PUBLISHED, PAUSED, CLOSED or EXPIRED state after deadline reconciliation. Approval never resumes or reopens a job. A pending edit never changes public content. |
 | JP78-017 | Approval requires future proposed deadline, current verified non-suspended Company and a responsible person. A deadline that passes in review causes approval failure; Company withdraws and submits corrected content. Administrator cannot rewrite content. Rejection requires a reason. |
 | JP78-018 | Closing/expiry does not withdraw pending reviews. These reviews may still be approved or rejected under normal rules, but the Job Posting remains terminal. No new draft, edit or submission on CLOSED/EXPIRED is introduced by GW-78; existing drafts remain readable, and existing pending reviews may be withdrawn. |

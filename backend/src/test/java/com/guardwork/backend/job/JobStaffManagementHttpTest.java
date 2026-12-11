@@ -9,7 +9,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -430,13 +429,6 @@ class JobStaffManagementHttpTest {
         c.put("description", "Dòng một\nDòng hai");
         c.put("location", "Hồ Chí Minh");
         c.put("employmentType", "FULL_TIME");c.put("workArrangement", "ONSITE");c.put("headcount",2);
-        var questions=new ArrayList<Map<String,Object>>();
-        for(String type:List.of("SHORT_TEXT","SINGLE_CHOICE","YES_NO","NUMERIC")) {
-          var q=new LinkedHashMap<String,Object>();q.put("key",UUID.randomUUID().toString());q.put("type",type);
-          q.put("prompt","Câu hỏi "+type);q.put("required",true);
-          if(type.equals("SINGLE_CHOICE"))q.put("options",List.of("Một","Hai"));questions.add(q);
-        }
-        c.put("screeningQuestions",questions);
         c.put("deadline","2099-12-01T12:00:00+07:00");c.put("compensation",Map.of("disclosed",false));return c;
     }
     String confirm(JsonNode d,boolean confirmed)throws Exception {
