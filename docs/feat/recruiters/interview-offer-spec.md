@@ -116,7 +116,7 @@ Only one Offer may be `SENT` for one Application at a time. Replacements preserv
 | GW-IO-060 | GuardWork shall create mandatory in-app notifications for Interview proposal, confirmation, rescheduling, cancellation, Offer sending, Offer withdrawal, Candidate Offer response, approaching expiry, and expiry. |
 | GW-IO-060A | GuardWork shall create an in-app reminder 24 hours before a confirmed Interview when at least 24 hours remain after confirmation. |
 | GW-IO-060B | GuardWork shall create an in-app reminder 24 hours before an unanswered Offer expires when its response window is at least 48 hours. |
-| GW-IO-061 | Optional email copies shall contain minimal data and shall not attach CVs, detailed Offer terms, screening answers, or Internal Notes. |
+| GW-IO-061 | Optional email copies shall contain minimal data and shall not attach CVs, detailed Offer terms, or Internal Notes. |
 | GW-IO-062 | Notification delivery failure shall not reverse an otherwise committed Interview, Offer, or Hiring Confirmation action. |
 | GW-IO-063 | Opening an old notification shall require current authorization. |
 | GW-IO-064 | A lost Company Membership or Job Assignment shall immediately prevent further private access or mutation. |

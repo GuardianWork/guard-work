@@ -23,8 +23,9 @@ public interface JdScanRunRepository extends JpaRepository<JdScanRun, Long> {
       @Param("jobId") Long jobId, @Param("revisionId") Long revisionId,
       @Param("inputHash") String inputHash);
 
-  @Query(value = "SELECT * FROM jd_scan_runs WHERE "
-      + "(status='QUEUED' AND available_at<=:now) OR (status='RUNNING' AND lease_until<=:now) "
+  // Retain historical snapshots without sending retired content to the scan adapter.
+  @Query(value = "SELECT * FROM jd_scan_runs WHERE NOT jsonb_exists(input_content, 'screeningQuestions') "
+      + "AND ((status='QUEUED' AND available_at<=:now) OR (status='RUNNING' AND lease_until<=:now)) "
       + "ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED", nativeQuery = true)
   Optional<JdScanRun> claimable(@Param("now") Instant now);
 

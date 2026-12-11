@@ -9,7 +9,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,6 +77,39 @@ class JobRevisionHttpTest {
       assertThat(history(owner,job).get(1).path("state").asText()).isEqualTo("APPROVED");
 
     }
+    @Test void legacySubmittedContentRemainsStoredAndDerivedDraftsOmitRetiredQuestions() throws Exception {
+      String owner = account();
+      long company = createdCompany(owner);
+      database.update("UPDATE companies SET verification_status='VERIFIED' WHERE id=?", company);
+      var draft = create(owner, complete());
+      long job = draft.path("id").asLong();
+      long revision = draft.path("workingRevision").path("id").asLong();
+      // Simulate a revision submitted before Screening Questions were retired.
+      database.update("UPDATE job_posting_revisions SET content = content || CAST(? AS jsonb), "
+          + "state='PENDING_REVIEW', submitter_user_id=creator_user_id, submitted_at=now() WHERE id=?",
+          "{\"screeningQuestions\":[{\"prompt\":\"Legacy question\"}]}", revision);
+
+      String staff = staff(owner);
+      http.perform(get("/api/staff/job-revisions/" + revision).header("Authorization", staff))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.data.content.screeningQuestions").doesNotHaveJsonPath());
+      decide(staff, inspect(owner, job), "APPROVED");
+      http.perform(get("/api/jobs/" + job)).andExpect(status().isOk())
+          .andExpect(jsonPath("$.data.content.title").value("Bảo vệ"))
+          .andExpect(jsonPath("$.data.content.screeningQuestions").doesNotHaveJsonPath());
+
+      var published = inspect(owner, job);
+      var derived = mapper.readTree(http.perform(post(JOBS + "/" + job + "/draft")
+          .header("Authorization", owner).contentType(MediaType.APPLICATION_JSON)
+          .content(mapper.writeValueAsString(Map.of("expectedJobVersion", published.path("version").asLong()))))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.data.workingRevision.content.screeningQuestions").doesNotHaveJsonPath())
+          .andReturn().getResponse().getContentAsString()).path("data").path("workingRevision");
+      String hasLegacyQuestions = "SELECT jsonb_exists(content, 'screeningQuestions') FROM job_posting_revisions WHERE id=?";
+      assertThat(database.queryForObject(hasLegacyQuestions, Boolean.class, revision)).isTrue();
+      assertThat(database.queryForObject(hasLegacyQuestions, Boolean.class, derived.path("id").asLong())).isFalse();
+    }
+
     @Test void verifiedMembersCanPrepareAllKnownJobRoutesBeforeCompanyVerification() throws Exception {
       String owner=account();long company=createdCompany(owner),user=userId(owner);
       database.update("INSERT INTO employer_profiles(user_id,applicant,full_name,email_verified_at,phone,phone_verified_at) VALUES (?,true,'Owner',now(),?,now())",user,"09"+user);
@@ -228,13 +260,6 @@ class JobRevisionHttpTest {
         c.put("description", "Dòng một\nDòng hai");
         c.put("location", "Hồ Chí Minh");
         c.put("employmentType", "FULL_TIME");c.put("workArrangement", "ONSITE");c.put("headcount",2);
-        var questions=new ArrayList<Map<String,Object>>();
-        for(String type:List.of("SHORT_TEXT","SINGLE_CHOICE","YES_NO","NUMERIC")) {
-          var q=new LinkedHashMap<String,Object>();q.put("key",UUID.randomUUID().toString());q.put("type",type);
-          q.put("prompt","Câu hỏi "+type);q.put("required",true);
-          if(type.equals("SINGLE_CHOICE"))q.put("options",List.of("Một","Hai"));questions.add(q);
-        }
-        c.put("screeningQuestions",questions);
         c.put("deadline","2099-12-01T12:00:00+07:00");c.put("compensation",Map.of("disclosed",false));return c;
     }
     String confirm(JsonNode d,boolean confirmed)throws Exception {

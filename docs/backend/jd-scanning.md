@@ -110,6 +110,10 @@ correct citations when a detector suggests the wrong existing article.
 Verification is skipped for an empty, valid detection. Repeated requests reuse the
 same scan within a Company for identical complete content across requester roles.
 Date or configuration drift marks a result outdated without scheduling it again.
+GW-146 excludes retired Screening Questions from scan inputs and cache matching.
+Scans that included them remain stored and are unavailable through the scan APIs.
+Any unclaimed work for those runs is skipped. Request a fresh scan to analyze the
+remaining Job Content.
 There is no semantic-similarity cache. Provider retries can cost more.
 The existing provider wrapper does not expose token accounting, so `usage.available`
 is false; it does not mean the call was free.

@@ -5,7 +5,7 @@
 | Specification | [GW-SR-JOB-PUBLISHING-MVP](job-publishing-and-assignment-mvp-spec.md) |
 | Status | Approved |
 | Owner / named human approver | Thinh (retained from baseline) |
-| Date / Last Updated | 2026-10-28 |
+| Date / Last Updated | 2026-12-09 |
 | Base revision | `50316c8` |
 
 ## 1. API conventions and access
@@ -49,7 +49,7 @@ All narrative strings are plain text data, never HTML to execute. The complete J
 
 ## 3. Proposed content object and bounds
 
-Lengths count Unicode code points after outer whitespace trimming, preserving internal text and line breaks. Draft fields may be absent/null/empty. Structural bounds, enum validity and nonnegative supplied numbers apply even in drafts; completeness, cross-field requirements and future deadline apply at submission and approval. Reject unknown content fields to catch client mistakes. No arbitrary HTML-to-text conversion.
+Lengths count Unicode code points after outer whitespace trimming, preserving internal text and line breaks. Draft fields may be absent/null/empty. Structural bounds, enum validity and nonnegative supplied numbers apply even in drafts; completeness, cross-field requirements and future deadline apply at submission and approval. Reject unknown content fields to catch client mistakes. Discard the retired top-level `screeningQuestions` key from older clients before validation. No arbitrary HTML-to-text conversion.
 
 | JSON field | Submission requirement and proposed bounds |
 |---|---|
@@ -61,10 +61,8 @@ Lengths count Unicode code points after outer whitespace trimming, preserving in
 | `deadline` | ISO-8601 datetime with explicit offset, mapped to TIMESTAMPTZ; strictly future at submission/approval. No ambiguous local datetime or default midnight. |
 | `headcount` | Optional; when present, integer 1–10,000. |
 | `compensation` | Optional. When present, `{disclosed: boolean, minimum?, maximum?, currency?, payPeriod?}` requires an explicit choice. If disclosed, positive decimals (precision 18, scale ≤2), min ≤ max, currency VND/USD, period HOUR/DAY/MONTH/YEAR. VND amounts must be whole numbers. If not disclosed, remaining fields must be null/absent. Zero/negative placeholders rejected; misleading nonzero claims remain moderation concerns. |
-| `screeningQuestions` | Ordered array of 0–10 objects `{key, type, prompt, required, options?}`. Unique stable UUID key per question; prompt 1–500 characters. |
-| `screeningQuestions[].options` | SINGLE_CHOICE only, 2–10 distinct nonblank labels of 1–200 characters each. Other question types must have no options. Choice selection is single, not multiple. |
 
-Question keys persist when deriving unchanged questions; changed/new questions may use new keys. A future Application snapshot must identify the exact revision/question definitions used. Numeric/short-text answers and their constraints are not implemented in GW-78. Proposed rejection reason: 10–1,000 characters after trimming. Bound JSON request size to 256 KiB for job content routes without changing unrelated upload limits.
+GW-146 omits the retired key from responses, derived drafts and new submissions. It preserves submitted history and scan snapshots without a migration. JD scan matching uses the remaining content so scans that included the retired key are unavailable through the product APIs. Proposed rejection reason: 10–1,000 characters after trimming. Bound JSON request size to 256 KiB for job content routes without changing unrelated upload limits.
 
 ## 4. Proposed database changes
 

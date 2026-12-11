@@ -5,7 +5,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.math.BigDecimal;
@@ -19,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 /** Structural validation only: completeness and cross-field eligibility belong to submission. */
 @Component
 public class DraftContent {
+  static final String RETIRED_SCREENING_QUESTIONS = "screeningQuestions";
   private static final Map<String, Integer> TEXT =
       Map.ofEntries(
           Map.entry("title", 200),
@@ -38,6 +38,7 @@ public class DraftContent {
     JsonNode input = json.valueToTree(value);
     if (input == null || !input.isObject()) throw invalid("content");
     ObjectNode content = ((ObjectNode) input).deepCopy();
+    content.remove(RETIRED_SCREENING_QUESTIONS);
     Set<String> allowed = new HashSet<>(TEXT.keySet());
     allowed.addAll(
         Set.of(
@@ -45,8 +46,7 @@ public class DraftContent {
             "workArrangement",
             "deadline",
             "headcount",
-            "compensation",
-            "screeningQuestions"));
+            "compensation"));
     known(content, allowed, "content");
     TEXT.forEach((field, limit) -> text(content, field, limit, "content." + field));
     enumeration(
@@ -70,7 +70,6 @@ public class DraftContent {
       }
     }
     if (present(content, "compensation")) compensation(content.get("compensation"));
-    if (present(content, "screeningQuestions")) questions(content.get("screeningQuestions"));
     try {
       return json.writeValueAsString(content);
     } catch (JsonProcessingException e) {
@@ -79,6 +78,23 @@ public class DraftContent {
   }
 
   public Map<String, Object> decode(String value) {
+    var content = read(value);
+    content.remove(RETIRED_SCREENING_QUESTIONS);
+    return content;
+  }
+
+  String stripRetiredFields(String value) {
+    var content = read(value);
+    if (!content.containsKey(RETIRED_SCREENING_QUESTIONS)) return value;
+    content.remove(RETIRED_SCREENING_QUESTIONS);
+    try {
+      return json.writeValueAsString(content);
+    } catch (JsonProcessingException e) {
+      throw new IllegalStateException("Invalid persisted job content", e);
+    }
+  }
+
+  private Map<String, Object> read(String value) {
     try {
       return json.readValue(value, new TypeReference<Map<String, Object>>() {});
     } catch (JsonProcessingException e) {
@@ -127,19 +143,6 @@ public class DraftContent {
           if (present(pay, f))
             issues.add(new ValidationIssue("content.compensation." + f, "NOT_ALLOWED"));
     }
-    if (present(c, "screeningQuestions"))
-      for (int index = 0; index < c.get("screeningQuestions").size(); index++) {
-        JsonNode q = c.get("screeningQuestions").get(index);
-        String prefix = "content.screeningQuestions[" + index + "].";
-        for (String f : List.of("key", "type", "prompt", "required"))
-          if (!present(q, f) || q.get(f).isTextual() && q.get(f).textValue().isBlank())
-            issues.add(new ValidationIssue(prefix + f, "REQUIRED"));
-        if ("SINGLE_CHOICE".equals(q.path("type").asText())) {
-          if (!present(q, "options") || q.get("options").size() < 2)
-            issues.add(new ValidationIssue(prefix + "options", "AT_LEAST_TWO_OPTIONS"));
-        } else if (present(q, "options"))
-          issues.add(new ValidationIssue(prefix + "options", "NOT_ALLOWED"));
-      }
     return issues;
   }
 
@@ -161,48 +164,6 @@ public class DraftContent {
       }
     enumeration(c, "currency", Set.of("VND", "USD"));
     enumeration(c, "payPeriod", Set.of("HOUR", "DAY", "MONTH", "YEAR"));
-  }
-
-  private void questions(JsonNode value) {
-    if (!value.isArray() || value.size() > 10) throw invalid("content.screeningQuestions");
-    Set<UUID> keys = new HashSet<>();
-    for (JsonNode q : value) {
-      if (!q.isObject()) throw invalid("content.screeningQuestions[]");
-      ObjectNode question = (ObjectNode) q;
-      known(
-          question,
-          Set.of("key", "type", "prompt", "required", "options"),
-          "content.screeningQuestions[]");
-      if (present(q, "key")) {
-        try {
-          String key = q.get("key").textValue();
-          UUID id = UUID.fromString(key);
-          if (!id.toString().equalsIgnoreCase(key) || !keys.add(id))
-            throw invalid("content.screeningQuestions[].key");
-        } catch (RuntimeException e) {
-          throw invalid("content.screeningQuestions[].key");
-        }
-      }
-      enumeration(question, "type", Set.of("SHORT_TEXT", "SINGLE_CHOICE", "YES_NO", "NUMERIC"));
-      text(question, "prompt", 500, "content.screeningQuestions[].prompt");
-      if (present(q, "required") && !q.get("required").isBoolean())
-        throw invalid("content.screeningQuestions[].required");
-      if (present(q, "options")) {
-        JsonNode options = q.get("options");
-        if (!options.isArray() || options.size() > 10)
-          throw invalid("content.screeningQuestions[].options");
-        Set<String> labels = new HashSet<>();
-        for (int i = 0; i < options.size(); i++) {
-          if (!options.get(i).isTextual()) throw invalid("content.screeningQuestions[].options");
-          String label = options.get(i).textValue().strip();
-          if (label.isBlank()
-              || label.indexOf('\0') >= 0
-              || label.codePointCount(0, label.length()) > 200
-              || !labels.add(label)) throw invalid("content.screeningQuestions[].options");
-          ((ArrayNode) options).set(i, json.getNodeFactory().textNode(label));
-        }
-      }
-    }
   }
 
   private static boolean present(JsonNode node, String field) {
