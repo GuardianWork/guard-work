@@ -57,19 +57,26 @@ class AdapterContractTest(unittest.TestCase):
                 "severity_hint": "high", "possible_articles": ["Điều 17"]}]}),
             json.dumps({"results": [{"index": 0, "status": "risk", "entailment": "VIOLATES",
                 "node_id": "doc:139264:art:17", "quote": "Không được giữ bản chính giấy tờ.",
-                "conflict": "JD yêu cầu giữ giấy tờ gốc."}]}),
+                "versionId": "fake", "sourceUrl": "https://example.org", "conflict": "JD yêu cầu giữ giấy tờ gốc."}]}),
         ])
+        metadata = {"sourceUrl": "https://vbpl.vn/van-ban/chi-tiet/139264",
+                    "htmlId": "de39de50-315d-11f1-88bf-c3003d76fa60",
+                    "versionId": "doc:139264:art:17", "versionValidFrom": "2026-01-01",
+                    "versionValidTo": None, "availability": "AVAILABLE"}
         evidence = "Nội dung đầy đủ. " * 70 + "Không được giữ bản chính giấy tờ."
         prompts = []
         def generate(system, user):
             prompts.append(user)
             return next(responses)
         backend = LegalAnalyzer(generate=generate, retrieve=lambda _: [{
-            "node_id": "doc:139264:art:17", "text": evidence, "label": "Điều 17",
+            "node_id": "doc:139264:art:17", "text": evidence, "metadata": metadata, "label": "Điều 17",
             "doc_num": "45/2019/QH14", "eff_status": "Hết hiệu lực một phần",
             "applicability": "UNVERIFIED"}])
         report = backend.analyze("😀 Giữ bản chính CCCD.", date(2026, 11, 10))
         self.assertIn(evidence, prompts[1])
+        self.assertNotIn("sourceUrl", prompts[1])
+        citation = report["findings"][0]["citations"][0]
+        self.assertEqual(metadata, {key: citation[key] for key in metadata})
         self.assertEqual("NEEDS_REVIEW", report["outcome"])
         self.assertEqual(2, report["findings"][0]["start"])
         self.assertTrue(report["findings"][0]["citations"][0]["quoteGrounded"])

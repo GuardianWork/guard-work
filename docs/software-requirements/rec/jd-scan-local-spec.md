@@ -5,7 +5,7 @@
 | Specification ID | GW-SR-JD-SCAN-LOCAL |
 | Status | Draft; focused implementation scope authorized by the requesting user in this session |
 | Owner / human approver | vy (requesting user; branch, schema, service contract and test seams approved in session) |
-| Last updated | 2026-11-22 |
+| Last updated | 2026-12-18 |
 
 This records the local workflow explicitly approved in conversation. Formal lifecycle
 approval remains a human action; the agent does not promote this document to Approved.
@@ -197,3 +197,17 @@ Formal specification lifecycle approval remains a human action.
 - Verify all three roles, anonymous denial, inaccessible/private revisions, exact versions,
   mixed-role concurrency, legacy-route reuse, changed-content isolation, all four processing
   states, retained failures, date drift and response privacy against PostgreSQL.
+
+## GW-152 dated citations (session authorized 2026-12-18)
+
+Resolve Labor Code text for the owning report's Vietnam calendar day. Only quote
+available text, with exact grounding and a stable article ID. Availability does
+not verify applicability. Keep schema version 1 and accept legacy citations.
+Optional fields are `sourceUrl` (matching HTTPS VBPL document), `htmlId` (confirmed
+UUID for the selected source), `versionId`, `versionValidFrom` (inclusive),
+`versionValidTo` (exclusive, nullable) and `availability` (`AVAILABLE` for quotations).
+Omit unsafe links. Reject inconsistent versions or intervals. Warn on missing,
+repealed, ambiguous or reconstructed evidence and exclude it from quotations.
+Keep unverified findings in `NEEDS_REVIEW`. Persist citation metadata in the
+existing report and preserve the saved day on inspection, shared results and
+public detail. Continue excluding private fields. No backfill or rescan is required.

@@ -101,6 +101,13 @@ Replace the example shared key in both processes for shared-machine use. Do not
 publish the adapter port. This local architecture is not a production deployment.
 
 Real analysis uses at most one detection and one verification call per attempt.
+Use the sibling crawler with `graph.validity` and the temporal graph described
+in [dated citations](legal-chat.md#dated-citations-gw-152). Resolve evidence
+using the saved scan day. The same six optional fields survive inspection,
+shared latest and published detail. Links are checked again on replay. Existing
+reports retain their original evidence and can lack these fields. No migration,
+backfill or automatic rescan occurs. Verify new metadata on fresh content.
+
 Article hints are supplemented by BM25 ranking within the imported Labor Code, using
 adjacent Vietnamese syllable pairs. A bounded complete-article snapshot is loaded
 from Neo4j at adapter startup; restart after corpus changes. The verifier may use
@@ -255,7 +262,7 @@ The mini workflow has no manual retry/admin API.
 `jd_scan_attempts` records safe outcomes and duration. Provider requests can repeat
 after an ambiguous timeout/crash; billing is not exactly-once. Snapshot/report
 history is retained alongside existing job history. Production retention/disposal,
-quotas, cost accounting, article-version resolution, reviewed model benchmarks,
+quotas, cost accounting, legal applicability verification, reviewed model benchmarks,
 file extraction and frontend presentation remain follow-up scope.
 
 ## Verification

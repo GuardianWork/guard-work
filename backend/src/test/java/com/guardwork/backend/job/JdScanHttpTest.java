@@ -80,7 +80,20 @@ class JdScanHttpTest {
         for (String field : new String[] {"mode", "profile", "legalSnapshot", "asOfDate"})
           report.set(field, request.path(field));
         report.put("outcome", "NEEDS_REVIEW");
-        report.putArray("findings"); report.putArray("warnings").add("Stub only");
+        var findings = report.putArray("findings");
+        if (request.path("mode").asText().equals("crawler")) {
+          var finding = findings.addObject().put("start", 0).put("end", 1)
+              .put("spanText", request.path("analysisText").asText().substring(0, 1))
+              .put("riskType", "Documents").put("severity", "high")
+              .put("verdict", "NEEDS_REVIEW").put("explanation", "Check source");
+          finding.putArray("citations").addObject().put("nodeId", "doc:139264:art:17")
+              .put("quote", "Giữ bản chính").put("quoteGrounded", true).put("applicability", "UNVERIFIED")
+              .put("versionId", "doc:139264:art:17@2026-01-01").put("versionValidFrom", "2026-01-01")
+              .put("versionValidTo", "2027-01-01").put("availability", "AVAILABLE")
+              .put("htmlId", "de39de50-315d-11f1-88bf-c3003d76fa60")
+              .put("sourceUrl", "https://vbpl.vn/van-ban/chi-tiet/139264").put("privateTrace", "hidden");
+        }
+        report.putArray("warnings").add("Stub only");
         report.putObject("usage").put("available", false);
         report.put("internalTrace", "Not part of the public report");
         byte[] body = json.writeValueAsBytes(report);
@@ -187,6 +200,50 @@ class JdScanHttpTest {
         .andExpect(jsonPath("$.data.report.outcome").value("NEEDS_REVIEW"))
         .andExpect(jsonPath("$.data.report.mode").value("stub"));
     assertThat(request(owner, path, job).path("scanId").asLong()).isEqualTo(scan.path("scanId").asLong());
+  }
+
+  @Test void datedEvidenceSurvivesInspectionAndPublicAndSharedProjections() throws Exception {
+    String owner = owner();
+    JsonNode job = publishable(owner, "Dated JD " + UUID.randomUUID());
+    var scan = request(owner, scanPath(job), job);
+    var claim = queue.claim().orElseThrow();
+    var real = new JdScanQueue.Claim(claim.id(), claim.token(), claim.analysisText(), "crawler",
+        claim.profile(), "labor-test", claim.asOfDate());
+    var expired = new JdScanQueue.Claim(real.id(), real.token(), real.analysisText(), real.mode(),
+        real.profile(), real.legalSnapshot(), LocalDate.parse("2027-01-01"));
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.analyze(expired))
+        .isInstanceOf(JdScanAdapter.Failure.class);
+    var report = mapper.readTree(client.analyze(real));
+    // Simulate a stored report that predates link validation and temporal metadata.
+    var citations = (com.fasterxml.jackson.databind.node.ArrayNode) report.at("/findings/0/citations");
+    var legacy = citations.addObject().put("nodeId", "doc:139264:art:25")
+        .put("quote", "Legacy quote").put("quoteGrounded", true).put("applicability", "UNVERIFIED");
+    citations.add(legacy.deepCopy().put("sourceUrl", "https://vbpl.vn/van-ban/chi-tiet/123"));
+    assertThat(queue.complete(claim, report.toString())).isTrue();
+    var inspected = http.perform(get(scanPath(job) + "/" + scan.path("scanId").asLong())
+        .header("Authorization", owner)).andExpect(status().isOk()).andReturn();
+    String pointer = "/report/findings/0/citations/0";
+    var saved = mapper.readTree(inspected.getResponse().getContentAsByteArray()).at("/data" + pointer);
+    assertThat(saved.path("privateTrace").asText()).isEqualTo("hidden");
+    publish(owner, job);
+    var shared = http.perform(get(sharedPath(job) + "/latest").header("Authorization", owner)
+        .param("expectedRevisionVersion", Long.toString(currentVersion(job)))).andExpect(status().isOk()).andReturn();
+    var detail = http.perform(get("/api/jobs/" + job.path("id").asLong())).andExpect(status().isOk()).andReturn();
+    var latest = mapper.readTree(shared.getResponse().getContentAsByteArray()).at("/data" + pointer);
+    var published = mapper.readTree(detail.getResponse().getContentAsByteArray()).at("/data/aiAnalysis" + pointer);
+    for (String field : new String[]{"sourceUrl", "htmlId", "versionId", "versionValidFrom",
+        "versionValidTo", "availability"}) {
+      assertThat(saved.hasNonNull(field)).as(field).isTrue();
+      assertThat(latest.get(field)).isEqualTo(saved.get(field));
+      assertThat(published.get(field)).isEqualTo(saved.get(field));
+    }
+    assertThat(latest.has("privateTrace") || published.has("privateTrace")).isFalse();
+    for (var response : new org.springframework.test.web.servlet.MvcResult[]{inspected, shared, detail}) {
+      var body = mapper.readTree(response.getResponse().getContentAsByteArray()).path("data");
+      var replayed = (body.has("aiAnalysis") ? body.path("aiAnalysis") : body).at("/report/findings/0/citations");
+      assertThat(replayed.path(1)).isEqualTo(legacy);
+      assertThat(replayed.path(2)).isEqualTo(legacy);
+    }
   }
 
   @Test void candidatesReadThePersistedPublishedAnalysisWithoutStartingAnotherScan() throws Exception {
