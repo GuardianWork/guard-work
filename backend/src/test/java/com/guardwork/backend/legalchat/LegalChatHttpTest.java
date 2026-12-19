@@ -88,6 +88,51 @@ class LegalChatHttpTest {
     assertThat(REQUEST.get().has("userId")).isFalse();
   }
 
+  @Test void datedCitationsMustCoverTheServerDayAndOnlyLinkToTheirDocument() throws Exception {
+    String token = account();
+    var call = post(PATH).header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+        .content("{\"question\":\"Test\"}");
+    var original = http.perform(call).andExpect(status().isOk()).andReturn();
+    var report = mapper.readTree(original.getResponse().getContentAsByteArray()).path("data");
+    var citation = (com.fasterxml.jackson.databind.node.ObjectNode) report.at("/citations/0");
+    String day = report.path("asOfDate").asText();
+    citation.put("versionId", "doc:139264:art:25").put("versionValidFrom", day)
+        .putNull("versionValidTo").put("availability", "AVAILABLE")
+        .put("sourceUrl", "https://vbpl.vn/van-ban/chi-tiet/139264")
+        .put("htmlId", "de39de50-315d-11f1-88bf-c3003d76fa60");
+    RESPONSE.set(report.toString());
+    var returned = http.perform(call).andExpect(status().isOk()).andReturn();
+    assertThat(mapper.readTree(returned.getResponse().getContentAsByteArray()).at("/data/citations/0"))
+        .isEqualTo(citation);
+    for (String unsafe : new String[]{"https://vbpl.vn/van-ban/chi-tiet/123",
+        "https://vbpl.vn@evil.example/van-ban/chi-tiet/139264", "javascript:alert(1)"}) {
+      citation.put("sourceUrl", unsafe);
+      RESPONSE.set(report.toString());
+      http.perform(call).andExpect(status().isOk())
+          .andExpect(jsonPath("$.data.citations[0].sourceUrl").doesNotExist())
+          .andExpect(jsonPath("$.data.citations[0].htmlId").doesNotExist());
+    }
+    citation.put("sourceUrl", "https://vbpl.vn/van-ban/chi-tiet/139264").put("htmlId", "unsafe");
+    RESPONSE.set(report.toString());
+    http.perform(call).andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.citations[0].htmlId").doesNotExist());
+    for (var entry : Map.of("versionValidTo", day, "versionValidFrom", "2026-02-30",
+        "versionId", "doc:139264:art:17", "availability", "UNKNOWN").entrySet()) {
+      var previous = citation.get(entry.getKey());
+      citation.put(entry.getKey(), entry.getValue());
+      RESPONSE.set(report.toString());
+      http.perform(call).andExpect(status().isServiceUnavailable());
+      citation.set(entry.getKey(), previous);
+    }
+    citation.put("availability", "REPEALED").put("applicability", "VERIFIED");
+    RESPONSE.set(report.toString());
+    http.perform(call).andExpect(status().isServiceUnavailable());
+    citation.put("availability", "AVAILABLE").put("applicability", "UNVERIFIED")
+        .putNull("versionValidFrom").put("versionValidTo", "2099-01-01");
+    RESPONSE.set(report.toString());
+    http.perform(call).andExpect(status().isServiceUnavailable());
+  }
+
   @Test void anonymousStaffAndDeactivatedAccountsCannotSpendProviderCalls() throws Exception {
     http.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"Test\"}"))
         .andExpect(status().isUnauthorized());

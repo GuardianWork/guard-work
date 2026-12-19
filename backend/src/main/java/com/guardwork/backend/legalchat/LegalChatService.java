@@ -1,5 +1,6 @@
 package com.guardwork.backend.legalchat;
 
+import com.guardwork.backend.common.utils.LegalCitation;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.guardwork.backend.job.service.JdScanSettings;
@@ -86,7 +87,8 @@ public class LegalChatService {
     for (JsonNode citation : report.path("citations")) {
       for (String field : new String[] {"nodeId", "label", "documentNumber", "quote"})
         if (!citation.path(field).isTextual() || citation.path(field).asText().isBlank()) throw unavailable();
-      if (!citation.path("quoteGrounded").isBoolean() || !citation.path("quoteGrounded").asBoolean()
+      if (!LegalCitation.validFor(citation, LocalDate.parse(date))
+          || !citation.path("quoteGrounded").isBoolean() || !citation.path("quoteGrounded").asBoolean()
           || !Set.of("VERIFIED", "UNVERIFIED").contains(citation.path("applicability").asText())
           || !citation.path("effectiveStatus").isTextual()) throw unavailable();
     }

@@ -36,6 +36,24 @@ class LegalChatTest(unittest.TestCase):
         self.assertEqual("UNVERIFIED", report["citations"][0]["applicability"])
         self.assertTrue(report["warnings"])
 
+    def test_chat_uses_only_trusted_metadata_outside_the_prompt(self):
+        metadata = {"sourceUrl": "https://vbpl.vn/van-ban/chi-tiet/139264",
+                    "htmlId": "de39de50-315d-11f1-88bf-c3003d76fa60",
+                    "versionId": "doc:139264:art:17", "versionValidFrom": "2021-01-01",
+                    "versionValidTo": "2026-01-01", "availability": "AVAILABLE"}
+        source = {"node_id": "doc:139264:art:17", "label": "Điều 17", "text": "Giữ bản chính",
+                  "doc_num": "45/2019/QH14", "eff_status": "", "metadata": metadata}
+
+        def generate(_, prompt):
+            self.assertNotIn("sourceUrl", prompt)
+            return json.dumps({"status": "ANSWERED", "answer": "Điều 17", "citations": [
+                {"nodeId": source["node_id"], "quote": source["text"], "versionId": "fake",
+                 "sourceUrl": "https://example.org"}]})
+
+        report = LegalChatAnalyzer(generate=generate, retrieve=lambda _: [source]).chat(
+            "Điều 17", date(2025, 12, 31))
+        self.assertEqual(metadata, {key: report["citations"][0][key] for key in metadata})
+
     def test_unknown_sources_fabricated_quotes_and_unattributed_answers_fail(self):
         for citations in ([], [{"nodeId": "unknown", "quote": "Không quá 60 ngày."}],
                           [{"nodeId": "doc:139264:art:25", "quote": "A fabricated legal quotation"}]):
@@ -96,6 +114,63 @@ class LegalChatTest(unittest.TestCase):
                 finally:
                     server.shutdown()
                     thread.join(timeout=3)
+
+
+class DatedRetrievalTest(unittest.TestCase):
+    def test_same_process_selects_only_the_requested_version_and_its_own_anchor(self):
+        from unittest.mock import MagicMock
+        from ai.crawler_backend import CrawlerBackend
+
+        backend = CrawlerBackend.__new__(CrawlerBackend)
+        backend.driver = MagicMock()
+        backend.database = "test"
+        backend.model = "test"
+        backend.ground = MagicMock()
+        backend.ground._art_num.return_value = "17"
+        backend.validity = MagicMock()
+        article = "doc:139264:art:17"
+        changed = article + "@2026-01-01"
+        backend.sources = {
+            key: {"id": key, "label": "Điều 17", "text": text, "doc_num": "45/2019/QH14",
+                  "eff": "", "source_url": "https://vbpl.vn/van-ban/chi-tiet/139264", "html_id": anchor}
+            for key, text, anchor in [(article, "Original", "de39de50-315d-11f1-88bf-c3003d76fa60"),
+                                      (changed, "Amended", None)]}
+        backend.article_search = ArticleSearch([{"node_id": article, "text": row["text"]}
+                                                for row in backend.sources.values()])
+
+        def resolve(rows, day, **markers):
+            if markers.get("point") == "a":
+                return dict(version_id=changed, text="Part", status="AVAILABLE",
+                            applicability="UNVERIFIED", valid_from="2026-01-01", valid_to=None)
+            if markers.get("clause") == "8a":
+                return {"status": "RECONSTRUCTED"}
+            old = day < "2026-01-01"
+            return dict(version_id=article if old else changed, text="Original" if old else "Amended",
+                        status="AVAILABLE", applicability="UNVERIFIED",
+                        valid_from="2021-01-01" if old else "2026-01-01",
+                        valid_to="2026-01-01" if old else None)
+
+        backend.validity.resolve.side_effect = resolve
+
+        def generate(_, prompt, **options):
+            evidence = json.loads(prompt)["evidence"]
+            self.assertEqual(1, len(evidence))
+            return json.dumps({"status": "ANSWERED", "answer": "Answer",
+                               "citations": [{"nodeId": article, "quote": evidence[0]["text"]}]})
+
+        backend.generate = generate
+        before = backend.chat("Điều 17 Original", date(2025, 12, 31))["citations"][0]
+        after = backend.chat("Amended", date(2026, 1, 1))["citations"][0]
+        self.assertEqual(("Original", article, "2026-01-01"),
+                         (before["quote"], before["versionId"], before["versionValidTo"]))
+        self.assertTrue(before["htmlId"])
+        self.assertEqual(("Amended", changed, None), (after["quote"], after["versionId"], after["htmlId"]))
+        self.assertEqual(2, backend.validity.timeline.call_count)
+        point = backend.chat("điểm a khoản 1 Điều 17", date(2026, 1, 1))
+        self.assertEqual("Amended", point["citations"][0]["quote"])
+        missing = backend.chat("khoản 8a Điều 17", date(2026, 1, 1))
+        self.assertEqual("INSUFFICIENT_CONTEXT", missing["status"])
+        self.assertEqual([], missing["citations"])
 
 
 if __name__ == "__main__":

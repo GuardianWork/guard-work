@@ -1,6 +1,7 @@
 package com.guardwork.backend.job.service;
 
 import com.fasterxml.jackson.databind.*;
+import com.guardwork.backend.common.utils.LegalCitation;
 import com.guardwork.backend.job.model.*;
 import com.guardwork.backend.job.repository.*;
 import java.nio.charset.StandardCharsets;
@@ -56,7 +57,7 @@ public class JdScanService {
   }
 
   private Map<String, Object> publicReport(String json) {
-    JsonNode source = read(json);
+    JsonNode source = readReport(json);
     var result = select(source, "schemaVersion", "outcome", "warnings");
     var findings = new ArrayList<Map<String, Object>>();
     for (JsonNode finding : source.path("findings")) {
@@ -64,7 +65,8 @@ public class JdScanService {
       var citations = new ArrayList<Map<String, Object>>();
       for (JsonNode citation : finding.path("citations"))
         citations.add(select(citation, "nodeId", "label", "documentNumber", "quote", "quoteGrounded",
-            "effectiveStatus", "applicability"));
+            "effectiveStatus", "applicability", "sourceUrl", "htmlId", "versionId",
+            "versionValidFrom", "versionValidTo", "availability"));
       item.put("citations", citations);
       findings.add(item);
     }
@@ -281,9 +283,16 @@ public class JdScanService {
     catch (Exception failure) { throw new IllegalStateException("Cannot decode JD snapshot", failure); }
   }
 
+  private JsonNode readReport(String json) {
+    JsonNode report = read(json);
+    for (JsonNode finding : report.path("findings"))
+      for (JsonNode citation : finding.path("citations"))
+        LegalCitation.sanitizeLinks(citation);
+    return report;
+  }
+
   private Map<String, Object> report(String json) {
-    try { return mapper.readValue(json, new com.fasterxml.jackson.core.type.TypeReference<>() {}); }
-    catch (Exception failure) { throw new IllegalStateException("Cannot decode JD report", failure); }
+    return mapper.convertValue(readReport(json), new com.fasterxml.jackson.core.type.TypeReference<>() {});
   }
 
   private String hash(String value) {

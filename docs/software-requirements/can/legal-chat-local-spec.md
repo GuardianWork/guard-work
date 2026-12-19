@@ -5,7 +5,7 @@
 | Specification ID | GW-SR-LEGAL-CHAT-LOCAL |
 | Status | Draft; implementation scope authorized by requesting user in conversation |
 | Owner / human approver | vy (requesting user) |
-| Last updated | 2026-11-16 |
+| Last updated | 2026-12-18 |
 
 The user authorized connecting the existing Candidate Copilot to real analysis and
 continuing on the current branch while preserving existing work. Formal approval
@@ -60,3 +60,15 @@ environment values override both. Redirects and URL-embedded credentials are
 rejected. Authentication headers, request/response schema, corpus/profile identity,
 privacy and validation remain unchanged. This does not accept arbitrary direct
 provider APIs. See [ADR 0015](../../architecture/decisions/0015-configurable-ai-service-endpoints.md).
+
+## GW-152 dated citations (session authorized 2026-12-18)
+
+Resolve Labor Code text for the owning report's Vietnam calendar day. Only quote
+available text, with exact grounding and a stable article ID. Availability does
+not verify applicability. Keep schema version 1 and accept legacy citations.
+Optional fields are `sourceUrl` (matching HTTPS VBPL document), `htmlId` (confirmed
+UUID for the selected source), `versionId`, `versionValidFrom` (inclusive),
+`versionValidTo` (exclusive, nullable) and `availability` (`AVAILABLE` for quotations).
+Omit unsafe links. Reject inconsistent versions or intervals. Warn on missing,
+repealed, ambiguous or reconstructed evidence and exclude it from quotations.
+Return `INSUFFICIENT_CONTEXT` with no citations when no usable evidence remains.
