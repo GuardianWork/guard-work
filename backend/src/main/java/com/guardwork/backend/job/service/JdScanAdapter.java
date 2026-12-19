@@ -1,6 +1,7 @@
 package com.guardwork.backend.job.service;
 
 import com.fasterxml.jackson.databind.*;
+import com.guardwork.backend.common.utils.LegalCitation;
 import com.guardwork.backend.common.utils.AiServiceEndpoint;
 import java.io.IOException;
 import java.net.http.*;
@@ -113,7 +114,8 @@ public class JdScanAdapter {
         throw new Failure(false);
       boolean verified = false;
       for (JsonNode citation : finding.path("citations")) {
-        if (citation.path("nodeId").asText().isBlank() || citation.path("quote").asText().isBlank()
+        if (!LegalCitation.validFor(citation, claim.asOfDate())
+            || citation.path("nodeId").asText().isBlank() || citation.path("quote").asText().isBlank()
             || !citation.path("quoteGrounded").isBoolean()
             || !Set.of("VERIFIED", "UNVERIFIED").contains(citation.path("applicability").asText()))
           throw new Failure(false);

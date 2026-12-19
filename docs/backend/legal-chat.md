@@ -17,7 +17,24 @@ Render all source/model text as text.
 Retrieval uses a bounded in-process snapshot of complete Labor Code articles from
 Neo4j and BM25 with adjacent Vietnamese syllable pairs. This avoids the global
 fulltext index's cross-corpus cutoff/ranking problem without embedding API calls.
-Restart the adapter and change corpus/profile identity after source/ranking changes.
+The startup index includes original and amended article text. For each question
+the sibling crawler's `graph.validity.timeline` and `resolve` select text for
+the server's Vietnam date. Deploy a crawler revision with these functions and
+imported Work, Expression and INCLUDES data. Restart the adapter and update
+the matching corpus/profile configuration after source or ranking changes.
+
+### Dated citations (GW-152)
+
+Schema 1 citations can include `sourceUrl` (only the exact HTTPS VBPL document
+URL for document 139264), `htmlId` (the selected source's UUID, nullable),
+`versionId` (stable article ID with optional `@YYYY-MM-DD` suffix),
+`versionValidFrom` (inclusive), `versionValidTo` (exclusive or null for an
+open end) and `availability`. The owning `asOfDate` must fall in the recorded
+interval. Missing fields remain valid for older reports. Only `AVAILABLE` text
+can support a quotation. Missing, ambiguous, repealed or reconstructed evidence
+produces warnings. Chat abstains with no citations if no usable sources remain.
+Source links and version metadata come from retrieved evidence after grounding.
+No historical date input is accepted.
 
 Suggested questions also use real requests. The frontend shows pending/recoverable
 errors, keeps failed questions for explicit retry, suppresses duplicate submissions
