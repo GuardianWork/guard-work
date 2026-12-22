@@ -1,10 +1,11 @@
 package com.guardwork.backend.legalchat;
 
+import com.guardwork.backend.common.utils.AnalysisDate;
+import com.guardwork.backend.common.utils.AiServiceEndpoint;
 import com.guardwork.backend.common.utils.LegalCitation;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.guardwork.backend.job.service.JdScanSettings;
-import com.guardwork.backend.common.utils.AiServiceEndpoint;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.*;
@@ -44,9 +45,9 @@ public class LegalChatService {
     String question = ((String) request.get("question")).strip();
     int length = question.codePointCount(0, question.length());
     if (length < 1 || length > 2000) throw invalid();
+    String date = AnalysisDate.resolve(request.get("asOfDate"), clock.instant()).toString();
     if (!settings.enabled() || !settings.mode().equals("crawler"))
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "50320 LEGAL_CHAT_REAL_AI_REQUIRED");
-    String date = LocalDate.ofInstant(clock.instant(), ZoneId.of("Asia/Ho_Chi_Minh")).toString();
     try {
       String body = mapper.writeValueAsString(Map.of("question", question, "mode", settings.mode(),
           "profile", settings.profile(), "legalSnapshot", settings.legalSnapshot(), "asOfDate", date));
@@ -81,6 +82,7 @@ public class LegalChatService {
         || !report.path("citations").isArray() || report.path("citations").size() > 20
         || !report.path("warnings").isArray() || !report.path("usage").path("available").isBoolean())
       throw unavailable();
+    if (!LegalCitation.validTimeline(report, LocalDate.parse(date), true)) throw unavailable();
     for (JsonNode warning : report.path("warnings")) if (!warning.isTextual()) throw unavailable();
     if (report.path("status").asText().equals("ANSWERED") && report.path("citations").isEmpty()) throw unavailable();
     if (report.path("status").asText().equals("INSUFFICIENT_CONTEXT") && !report.path("citations").isEmpty()) throw unavailable();

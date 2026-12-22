@@ -59,7 +59,7 @@ class LegalAnalyzer:
 
     def analyze(self, text: str, as_of: date) -> dict:
         warnings = ["Kết quả chỉ mang tính tham khảo; quyết định cần người kiểm duyệt.",
-                    "Phạm vi căn cứ hiện tại: Bộ luật Lao động 2019 trong corpus đã cấu hình."]
+                    "Phạm vi căn cứ hiện tại: Bộ luật Lao động trong corpus đã cấu hình."]
         if self.out_of_scope(text):
             return {"outcome": "OUT_OF_SCOPE", "findings": [], "warnings": warnings}
         candidates = parse_object(self.generate(DETECT_SYSTEM, json.dumps(
@@ -155,9 +155,9 @@ class Retrieval:
     warnings: list[str] = field(default_factory=list)
     timelines: dict = field(default_factory=dict)
 
-    def select(self, validity, session, number, markers):
+    def select(self, validity, session, document, number, markers):
         if number not in self.timelines:
-            self.timelines[number] = validity.timeline(session, "139264", number)
+            self.timelines[number] = validity.timeline(session, document, number)
         rows = self.timelines[number]
         day = self.as_of.isoformat()
         selected = validity.resolve(rows, day)
@@ -181,6 +181,14 @@ class Retrieval:
         if message not in self.warnings:
             self.warnings.append(message)
         return None
+
+
+def create_backend(crawler_path):
+    if "GUARDWORK_AI_TIMELINE_URL" in os.environ:
+        from ai.timeline import TimelineBackend
+        return TimelineBackend(os.environ["GUARDWORK_AI_TIMELINE_URL"],
+                               os.environ["GUARDWORK_AI_TIMELINE_MODEL"])
+    return CrawlerBackend(crawler_path)
 
 
 class CrawlerBackend:
@@ -210,18 +218,27 @@ class CrawlerBackend:
                 indexes = session.run("SHOW INDEXES YIELD name, state RETURN name, state").data()
                 if not any(row["name"] == "legal_chunk_text" and row["state"] == "ONLINE" for row in indexes):
                     raise RuntimeError("Legal fulltext index is unavailable")
+                # Legacy Neo4j deployments have one active Labor Code. Ambiguous
+                # snapshots require the timeline service instead of guessing a law.
+                docs = session.run(
+                    "MATCH (d:LegalNode:Document) WHERE toLower(d.title) STARTS WITH 'bộ luật lao động' "
+                    "AND d.eff_to IS NULL RETURN d.id AS id LIMIT 2").data()
+                if len(docs) != 1 or not re.fullmatch(r"doc:[0-9]+", docs[0]["id"]):
+                    raise RuntimeError("Expected one active Labor Code")
+                self.document_id = docs[0]["id"]
                 for article in ("17", "25"):
                     record = session.run("MATCH (a:LegalNode {id:$id}) RETURN a.text AS text",
-                                         id=f"doc:139264:art:{article}").single()
+                                         id=f"{self.document_id}:art:{article}").single()
                     if not record or not record["text"]:
                         raise RuntimeError("Required labor corpus is unavailable")
                 rows = session.run(
-                    "MATCH (d:LegalNode:Document {id:'doc:139264'}) "
+                    "MATCH (d:LegalNode:Document {id:$document}) "
                     "MATCH (a:LegalNode) WHERE (a:Article OR a:ArticleVersion) "
-                    "AND a.id STARTS WITH 'doc:139264:art:' "
+                    "AND a.id STARTS WITH $prefix "
                     "RETURN a.id AS id, a.label AS label, a.text AS text, "
                     "a.html_id AS html_id, d.source_url AS source_url, "
-                    "d.doc_num AS doc_num, d.eff_status AS eff ORDER BY a.id LIMIT 1001").data()
+                    "d.doc_num AS doc_num, d.eff_status AS eff ORDER BY a.id LIMIT 1001",
+                    document=self.document_id, prefix=self.document_id + ":art:").data()
                 if not rows or len(rows) > 1000:
                     raise RuntimeError("Missing or oversized Labor Code snapshot")
                 self.sources = {row["id"]: row for row in rows}
@@ -249,7 +266,7 @@ class CrawlerBackend:
         for hint in possible_articles[:6]:
             number = self.ground._art_num(hint)
             if number:
-                candidates[f"doc:139264:art:{number.lower()}"] = None
+                candidates[f"{self.document_id}:art:{number.lower()}"] = None
         for hit in self.article_search.search(f"{risk_type} {span}"):
             candidates.setdefault(hit["node_id"], None)
 
@@ -263,7 +280,8 @@ class CrawlerBackend:
         provisions = []
         for node_id in candidates:
             number = node_id.rsplit(":", 1)[1]
-            selected = retrieval.select(self.validity, session, number, markers.get(number, ()))
+            selected = retrieval.select(self.validity, session, self.document_id.split(":")[1],
+                                        number, markers.get(number, ()))
             if not selected:
                 continue
             version = selected["version_id"]
@@ -278,7 +296,7 @@ class CrawlerBackend:
             metadata = {"versionId": version, "versionValidFrom": selected["valid_from"],
                         "versionValidTo": selected["valid_to"], "availability": selected["status"],
                         "htmlId": anchor}
-            if source["source_url"] == "https://vbpl.vn/van-ban/chi-tiet/139264":
+            if source["source_url"] == f"https://vbpl.vn/van-ban/chi-tiet/{self.document_id[4:]}":
                 metadata["sourceUrl"] = source["source_url"]
             provisions.append({"node_id": node_id, "label": source["label"] or f"Điều {number}",
                                "doc_num": source["doc_num"] or "", "eff_status": source["eff"] or "",

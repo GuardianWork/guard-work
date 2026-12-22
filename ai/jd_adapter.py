@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -17,6 +18,19 @@ class InvalidAnalysis(ValueError):
     """The input/provider contract is incomplete or inconsistent."""
 
 
+def analysis_date(payload):
+    if "asOfDate" not in payload:
+        return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    value = payload["asOfDate"]
+    try:
+        parsed = date.fromisoformat(value)
+    except (ValueError, TypeError) as failure:
+        raise InvalidAnalysis("Invalid analysis date") from failure
+    if parsed.isoformat() != value:
+        raise InvalidAnalysis("Invalid analysis date")
+    return parsed
+
+
 def analyze(request: dict, *, mode: str, profile: str, snapshot: str, backend=None) -> dict:
     if not isinstance(request, dict) or any(request.get(key) != value for key, value in (
         ("mode", mode), ("profile", profile), ("legalSnapshot", snapshot)
@@ -25,10 +39,7 @@ def analyze(request: dict, *, mode: str, profile: str, snapshot: str, backend=No
     text = request.get("analysisText")
     if not isinstance(text, str) or not text.strip() or len(text.encode("utf-8")) > 262144:
         raise InvalidAnalysis("Invalid analysis text")
-    try:
-        as_of = date.fromisoformat(request["asOfDate"])
-    except (ValueError, TypeError, KeyError) as failure:
-        raise InvalidAnalysis("Invalid analysis date") from failure
+    as_of = analysis_date(request)
     base = {"schemaVersion": "1", "mode": mode, "profile": profile,
             "legalSnapshot": snapshot, "asOfDate": as_of.isoformat(),
             "usage": {"available": False}}
@@ -97,7 +108,7 @@ def make_handler(*, mode: str, profile: str, snapshot: str, key: str, backend=No
                     question = payload.get("question")
                     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 2000:
                         raise InvalidAnalysis("Invalid question")
-                    as_of = date.fromisoformat(payload["asOfDate"])
+                    as_of = analysis_date(payload)
                     report = {"schemaVersion": "1", "mode": mode, "profile": profile,
                         "legalSnapshot": snapshot, "asOfDate": as_of.isoformat(),
                         **backend.chat(question.strip(), as_of)}
@@ -130,12 +141,12 @@ def main():
     if args.mode == "crawler":
         if args.snapshot == "stub-v1":
             parser.error("Crawler mode requires an explicit --snapshot identifier")
-        from ai.crawler_backend import CrawlerBackend
+        from ai.crawler_backend import create_backend
         try:
-            backend = CrawlerBackend(args.crawler)
+            backend = create_backend(args.crawler)
         except Exception as failure:
             parser.exit(1, f"Cannot initialize real analysis ({type(failure).__name__}). "
-                        "Check crawler dependencies, provider key, Neo4j connectivity and legal corpus/index.\n")
+                        "Check timeline URL/model or local crawler dependencies, key and corpus.\n")
     if args.check:
         print(json.dumps({"status": "ready", "mode": args.mode, "profile": args.profile,
                           "legalSnapshot": args.snapshot, "model": getattr(backend, "model", None)}))

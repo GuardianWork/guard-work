@@ -1,6 +1,6 @@
 # Local legal chat
 
-POST `/api/candidates/me/legal-chat` accepts `{"question":"..."}` in the existing
+POST `/api/candidates/me/legal-chat` accepts `{"question":"...","asOfDate":"2018-06-01"}` in the existing
 `{status,message,data}` envelope. It requires an authenticated public-portal USER;
 Staff, revoked and deactivated sessions cannot call it. Questions are independent,
 trimmed and limited to 2000 Unicode code points. No account/profile fields or chat
@@ -10,23 +10,55 @@ history go to the provider. Chat is not persisted; browser threads clear on relo
 `asOfDate` (Vietnam date), `model`, `status=ANSWERED|INSUFFICIENT_CONTEXT`, `answer`,
 `citations`, `warnings`, and `usage.available`. Citations contain `nodeId`, `label`,
 `documentNumber`, exact `quote`, `quoteGrounded=true`, `effectiveStatus` and
-`applicability=UNVERIFIED`. The adapter validates quotations against complete
+`applicability=UNVERIFIED`. The selected retrieval service validates quotations against complete
 retrieved articles. This does not prove answer entailment or present applicability.
 Render all source/model text as text.
 
-Retrieval uses a bounded in-process snapshot of complete Labor Code articles from
+## Timeline service (GW-156)
+
+Omit `asOfDate` to use today in `Asia/Ho_Chi_Minh`. Supply an ISO calendar date
+(`YYYY-MM-DD`) to select the 1994, 2012 or 2019 Labor Code by the original
+document interval, including the start and excluding the end. Invalid dates return 400.
+The chat and JD routes share this optional configuration. From the sibling
+`GuardianWork/crawler` checkout on `enhance-timeline`, configure its provider
+locally and start the private service with the appropriate export.
+
+```bash
+CHATBOT_HOST=127.0.0.1 LABOR_NODES=../data/graph_new/nodes.jsonl .venv/bin/python -m graph.qa_server
+```
+
+In GuardWork, set `GUARDWORK_AI_TIMELINE_URL=http://127.0.0.1:8000` and
+`GUARDWORK_AI_TIMELINE_MODEL` to the crawler's deployed generation model in
+`ai/.env.local`. Change the profile and snapshot to identify this deployment
+and match them in Spring. Start `bash ai/run-local.sh adapter` and the backend.
+The adapter check verifies configuration only for this mode. Use synthetic
+queries to verify the crawler. Keep its unauthenticated port private.
+The shared key stays between Spring and the adapter. Only the question or JD
+and the resolved date go to `POST /api/chat` or `POST /api/jd/analyze`.
+A failure or mismatched date never triggers a retry for a different day.
+
+Schema 1 adds nullable `document` and optional `historicalReferences`. A document
+has `id`, `title`, `number`, `validFrom`, nullable `validTo`, nullable `effectiveStatus`
+and `applicability=UNVERIFIED`. Each reference contains `index` (0 for chat),
+`document`, `nodeId`, `label`, `quote` and `purpose=HISTORICAL_ONLY`. Fallback
+can involve additional generation calls. Render history separately, even when
+`INSUFFICIENT_CONTEXT` has no citations. Before coverage, the document is null.
+
+## Local Neo4j retrieval
+
+With the timeline URL unset, retrieval uses a bounded in-process snapshot of complete Labor Code articles from
 Neo4j and BM25 with adjacent Vietnamese syllable pairs. This avoids the global
 fulltext index's cross-corpus cutoff/ranking problem without embedding API calls.
 The startup index includes original and amended article text. For each question
 the sibling crawler's `graph.validity.timeline` and `resolve` select text for
-the server's Vietnam date. Deploy a crawler revision with these functions and
+the requested date within the single active Labor Code. Deploy a crawler revision with these functions and
 imported Work, Expression and INCLUDES data. Restart the adapter and update
 the matching corpus/profile configuration after source or ranking changes.
 
 ### Dated citations (GW-152)
 
 Schema 1 citations can include `sourceUrl` (only the exact HTTPS VBPL document
-URL for document 139264), `htmlId` (the selected source's UUID, nullable),
+URL for the cited document), `htmlId` (the selected source's UUID, nullable),
 `versionId` (stable article ID with optional `@YYYY-MM-DD` suffix),
 `versionValidFrom` (inclusive), `versionValidTo` (exclusive or null for an
 open end) and `availability`. The owning `asOfDate` must fall in the recorded
@@ -99,7 +131,7 @@ starting a second local adapter. Local startup remains supported.
 1. Start the existing development PostgreSQL and Neo4j services. On this machine,
    Neo4j uses `sudo systemctl start neo4j`. Preserve existing data.
 2. Verify working provider credentials/model in the crawler environment, imported
-   Labor Code 2019 and ONLINE `legal_chunk_text` index. A catalogue entry/key being
+   active Labor Code and ONLINE `legal_chunk_text` index. A catalogue entry/key being
    present does not prove the account can invoke a model. Retired/denied models need
    an explicit local configuration change.
 3. Copy `ai/.env.example` to ignored `ai/.env.local`; set the actual corpus identifier.

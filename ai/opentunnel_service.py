@@ -166,7 +166,8 @@ def main(argv=None):
             except OSError:
                 raise RuntimeError("Port 8011 is in use. Stop the existing adapter before retrying.") from None
         check_profile(settings)
-        start_local_neo4j(settings)
+        if "GUARDWORK_AI_TIMELINE_URL" not in settings:
+            start_local_neo4j(settings)
         log_dir = Path(tempfile.mkdtemp(prefix="guardwork-opentunnel-"))
         print(f"Starting real AI adapter. Private startup logs: {log_dir}", flush=True)
         adapter_log = (log_dir / "adapter.log").open("w")

@@ -95,6 +95,7 @@ public class JdScanAdapter {
       throw new Failure(false);
     if (claim.mode().equals("stub") && (!report.path("outcome").asText().equals("NEEDS_REVIEW")
         || !report.path("findings").isEmpty())) throw new Failure(false);
+    if (!LegalCitation.validTimeline(report, claim.asOfDate(), false)) throw new Failure(false);
     int length = claim.analysisText().codePointCount(0, claim.analysisText().length());
     boolean needsReview = false;
     boolean risk = false;
@@ -128,7 +129,12 @@ public class JdScanAdapter {
     String outcome = report.path("outcome").asText();
     if ((outcome.equals("NO_RISKS_DETECTED") || outcome.equals("OUT_OF_SCOPE"))
         && !report.path("findings").isEmpty()) throw new Failure(false);
+    JsonNode meta = report.path("meta");
+    boolean explainedEmpty = report.path("findings").isEmpty()
+        && (("NO_UNIQUE_DOCUMENT".equals(meta.path("reason").textValue()) && !report.hasNonNull("document"))
+            || (meta.path("candidates").isIntegralNumber() && meta.get("candidates").canConvertToInt()
+                && meta.get("candidates").intValue() == 0));
     if (outcome.equals("POTENTIAL_RISKS") && !risk || outcome.equals("NEEDS_REVIEW")
-        && !claim.mode().equals("stub") && !needsReview) throw new Failure(false);
+        && !claim.mode().equals("stub") && !needsReview && !explainedEmpty) throw new Failure(false);
   }
 }
