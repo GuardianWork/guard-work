@@ -23,9 +23,10 @@ public class JdScanController {
   @GetMapping("/api/jobs/{jobId}/revisions/{revisionId}/scans/latest")
   public ApiResponse<JdScanService.Result> latestShared(@AuthenticationPrincipal UserPrincipal actor,
       @PathVariable Long jobId, @PathVariable Long revisionId,
-      @RequestParam(required = false) Long expectedRevisionVersion, HttpServletResponse response) {
+      @RequestParam(required = false) Long expectedRevisionVersion,
+      @RequestParam(required = false) String asOfDate, HttpServletResponse response) {
     response.setHeader("Cache-Control", "no-store");
-    return ApiResponse.ok(service.latestShared(actor.getId(), jobId, revisionId, expectedRevisionVersion));
+    return ApiResponse.ok(service.latestShared(actor.getId(), jobId, revisionId, expectedRevisionVersion, asOfDate));
   }
 
   @PostMapping("/api/companies/me/jobs/{jobId}/revisions/{revisionId}/scans")
@@ -37,17 +38,19 @@ public class JdScanController {
   @GetMapping("/api/companies/me/jobs/{jobId}/revisions/{revisionId}/scans/latest")
   public ApiResponse<JdScanService.View> latest(@AuthenticationPrincipal UserPrincipal actor,
       @PathVariable Long jobId, @PathVariable Long revisionId,
-      @RequestParam(required = false) Long expectedRevisionVersion, HttpServletResponse response) {
+      @RequestParam(required = false) Long expectedRevisionVersion,
+      @RequestParam(required = false) String asOfDate, HttpServletResponse response) {
     response.setHeader("Cache-Control", "no-store");
-    return ApiResponse.ok(service.latest(actor.getId(), jobId, revisionId, expectedRevisionVersion));
+    return ApiResponse.ok(service.latest(actor.getId(), jobId, revisionId, expectedRevisionVersion, asOfDate));
   }
 
   @GetMapping("/api/staff/job-revisions/{revisionId}/scans/latest")
   public ApiResponse<JdScanService.View> staffLatest(@AuthenticationPrincipal UserPrincipal actor,
       @PathVariable Long revisionId, @RequestParam(required = false) Long expectedRevisionVersion,
+      @RequestParam(required = false) String asOfDate,
       HttpServletResponse response) {
     response.setHeader("Cache-Control", "no-store");
-    return ApiResponse.ok(service.staffLatest(actor.getId(), revisionId, expectedRevisionVersion));
+    return ApiResponse.ok(service.staffLatest(actor.getId(), revisionId, expectedRevisionVersion, asOfDate));
   }
 
   @GetMapping("/api/companies/me/jobs/{jobId}/revisions/{revisionId}/scans/{scanId}")

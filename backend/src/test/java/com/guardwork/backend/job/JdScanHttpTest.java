@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.guardwork.backend.job.repository.JdScanRunRepository;
 import com.guardwork.backend.job.service.JdScanWorker;
 import com.guardwork.backend.job.service.JdScanQueue;
 import com.guardwork.backend.job.service.JdScanAdapter;
@@ -43,6 +44,7 @@ class JdScanHttpTest {
   @Autowired JdScanWorker worker;
   @Autowired JdScanQueue queue;
   @Autowired JdScanAdapter client;
+  @Autowired JdScanRunRepository scans;
   @Autowired Clock clock;
   static final AtomicReference<String> RESPONSE = new AtomicReference<>("valid");
   static final HttpServer ADAPTER = adapter();
@@ -81,17 +83,37 @@ class JdScanHttpTest {
           report.set(field, request.path(field));
         report.put("outcome", "NEEDS_REVIEW");
         var findings = report.putArray("findings");
-        if (request.path("mode").asText().equals("crawler")) {
+        String scenario = request.path("profile").asText();
+        if (scenario.startsWith("empty-")) {
+          report.putNull("document");
+          if (scenario.equals("empty-missing")) report.putObject("meta").put("reason", "NO_UNIQUE_DOCUMENT");
+          if (scenario.equals("empty-zero")) report.putObject("meta").put("candidates", 0);
+        } else if (request.path("mode").asText().equals("crawler")) {
+          report.putObject("document").put("id", "doc:139264").put("number", "45/2019/QH14")
+              .put("title", "Bộ luật Lao động 2019").put("validFrom", "2021-01-01").putNull("validTo")
+              .putNull("effectiveStatus").put("applicability", "UNVERIFIED").put("privateTrace", "hidden");
+          var history = report.putArray("historicalReferences").addObject().put("index", 0)
+              .put("nodeId", "doc:10427:art:163").put("label", "Điều 163").put("quote", "Hội đồng")
+              .put("purpose", "HISTORICAL_ONLY");
+          history.putObject("document").put("id", "doc:10427").put("title", "Bộ luật Lao động 1994")
+              .put("number", "Không số").put("validFrom", "1995-01-01").put("validTo", "2013-05-01")
+              .putNull("effectiveStatus").put("applicability", "UNVERIFIED").put("privateTrace", "hidden");
           var finding = findings.addObject().put("start", 0).put("end", 1)
               .put("spanText", request.path("analysisText").asText().substring(0, 1))
               .put("riskType", "Documents").put("severity", "high")
               .put("verdict", "NEEDS_REVIEW").put("explanation", "Check source");
           finding.putArray("citations").addObject().put("nodeId", "doc:139264:art:17")
-              .put("quote", "Giữ bản chính").put("quoteGrounded", true).put("applicability", "UNVERIFIED")
+              .put("documentNumber", "45/2019/QH14").put("quote", "Giữ bản chính").put("quoteGrounded", true).put("applicability", "UNVERIFIED")
               .put("versionId", "doc:139264:art:17@2026-01-01").put("versionValidFrom", "2026-01-01")
               .put("versionValidTo", "2027-01-01").put("availability", "AVAILABLE")
               .put("htmlId", "de39de50-315d-11f1-88bf-c3003d76fa60")
               .put("sourceUrl", "https://vbpl.vn/van-ban/chi-tiet/139264").put("privateTrace", "hidden");
+          if (scenario.equals("history-risk")) {
+            report.put("outcome", "POTENTIAL_RISKS");
+            finding.put("verdict", "RISK").putArray("citations");
+          }
+          if (scenario.equals("wrong-index")) history.put("index", 1);
+          if (scenario.equals("wrong-document")) history.put("nodeId", "doc:139264:art:163");
         }
         report.putArray("warnings").add("Stub only");
         report.putObject("usage").put("available", false);
@@ -189,6 +211,37 @@ class JdScanHttpTest {
         .doesNotContain("screeningQuestions", oldQuestion);
   }
 
+  @Test void historicalDatesHaveIndependentRunsAndCannotReplacePublishedAnalysis() throws Exception {
+    String owner = owner();
+    JsonNode job = publishable(owner, "Temporal JD " + UUID.randomUUID());
+    var current = request(owner, scanPath(job), job);
+    assertThat(worker.runOnce()).isTrue();
+    publish(owner, job);
+    long version = currentVersion(job);
+    String path = sharedPath(job);
+    for (String day : new String[]{"1998-06-01", "2018-06-01", "2023-06-01"}) {
+      var postScan = post(path).header("Authorization", owner).contentType(MediaType.APPLICATION_JSON)
+          .content(mapper.writeValueAsString(Map.of("expectedRevisionVersion", version, "asOfDate", day)));
+      http.perform(postScan).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("QUEUED"))
+          .andExpect(jsonPath("$.data.asOfDate").value(day))
+          .andExpect(jsonPath("$.data.outdated").value(false));
+      assertThat(worker.runOnce()).isTrue();
+      http.perform(postScan).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("COMPLETED"));
+      http.perform(get(path + "/latest").header("Authorization", owner)
+          .param("expectedRevisionVersion", Long.toString(version)).param("asOfDate", day))
+          .andExpect(status().isOk()).andExpect(jsonPath("$.data.asOfDate").value(day))
+          .andExpect(jsonPath("$.data.outdated").value(false));
+    }
+    http.perform(get(path + "/latest").header("Authorization", owner)
+        .param("expectedRevisionVersion", Long.toString(version)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data.asOfDate").value(current.path("asOfDate").asText()));
+    http.perform(get("/api/jobs/" + job.path("id").asLong())).andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.aiAnalysis.asOfDate").value(current.path("asOfDate").asText()));
+    http.perform(get(path + "/latest").header("Authorization", owner)
+        .param("expectedRevisionVersion", Long.toString(version)).param("asOfDate", "2023-02-29"))
+        .andExpect(status().isBadRequest());
+  }
+
   @Test void workerPersistsTheAdapterReportAndCompletedResultIsReused() throws Exception {
     String owner = owner();
     JsonNode job = create(owner, "JD chạy qua worker " + UUID.randomUUID());
@@ -200,6 +253,18 @@ class JdScanHttpTest {
         .andExpect(jsonPath("$.data.report.outcome").value("NEEDS_REVIEW"))
         .andExpect(jsonPath("$.data.report.mode").value("stub"));
     assertThat(request(owner, path, job).path("scanId").asLong()).isEqualTo(scan.path("scanId").asLong());
+  }
+
+  @Test void emptyReviewNeedsAnExplicitReasonAndHistoryCannotVerifyRisk() {
+    for (String scenario : new String[]{"empty-zero", "empty-missing", "empty-invalid",
+        "history-risk", "wrong-index", "wrong-document"}) {
+      var claim = new JdScanQueue.Claim(1L, UUID.randomUUID(), "Test", "crawler", scenario,
+          "timeline", LocalDate.parse("2026-11-10"));
+      if (scenario.equals("empty-zero") || scenario.equals("empty-missing"))
+        assertThat(client.analyze(claim)).contains("NEEDS_REVIEW");
+      else org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.analyze(claim))
+          .isInstanceOf(JdScanAdapter.Failure.class);
+    }
   }
 
   @Test void datedEvidenceSurvivesInspectionAndPublicAndSharedProjections() throws Exception {
@@ -240,7 +305,11 @@ class JdScanHttpTest {
     assertThat(latest.has("privateTrace") || published.has("privateTrace")).isFalse();
     for (var response : new org.springframework.test.web.servlet.MvcResult[]{inspected, shared, detail}) {
       var body = mapper.readTree(response.getResponse().getContentAsByteArray()).path("data");
-      var replayed = (body.has("aiAnalysis") ? body.path("aiAnalysis") : body).at("/report/findings/0/citations");
+      var projection = (body.has("aiAnalysis") ? body.path("aiAnalysis") : body).path("report");
+      assertThat(projection.at("/document/id").asText()).isEqualTo("doc:139264");
+      assertThat(projection.at("/historicalReferences/0/nodeId").asText()).isEqualTo("doc:10427:art:163");
+      if (response != inspected) assertThat(projection.toString()).doesNotContain("privateTrace");
+      var replayed = projection.at("/findings/0/citations");
       assertThat(replayed.path(1)).isEqualTo(legacy);
       assertThat(replayed.path(2)).isEqualTo(legacy);
     }
@@ -276,9 +345,8 @@ class JdScanHttpTest {
     http.perform(get(publicPath)).andExpect(status().isOk())
         .andExpect(jsonPath("$.data.aiAnalysis.outdated").value(true));
     assertThat(requestPublished(owner, job).path("scanId").asLong())
-        .isEqualTo(scan.path("scanId").asLong());
-    // A date change marks the report outdated without spending on identical content.
-    assertThat(worker.runOnce()).isFalse();
+        .isNotEqualTo(scan.path("scanId").asLong());
+    assertThat(worker.runOnce()).isTrue();
     http.perform(get(publicPath)).andExpect(status().isOk())
         .andExpect(jsonPath("$.data.aiAnalysis.report.outcome").value("NEEDS_REVIEW"));
     database.update("UPDATE job_postings SET staff_suspended=true WHERE id=?", job.path("id").asLong());
@@ -357,8 +425,9 @@ class JdScanHttpTest {
     assertThat(database.queryForObject("SELECT count(*) FROM jd_scan_runs", Long.class)).isEqualTo(before + 1);
     assertThat(database.queryForObject("SELECT count(*) FROM jd_scan_attempts", Long.class)).isEqualTo(attempts);
     ((AdjustableClock) clock).advance(86400);
-    assertThat(sharedRequest(candidate, path, version).path("status").asText()).isEqualTo("COMPLETED");
-    assertThat(database.queryForObject("SELECT count(*) FROM jd_scan_runs", Long.class)).isEqualTo(before + 1);
+    assertThat(sharedRequest(candidate, path, version).path("status").asText()).isEqualTo("QUEUED");
+    assertThat(database.queryForObject("SELECT count(*) FROM jd_scan_runs", Long.class)).isEqualTo(before + 2);
+    assertThat(worker.runOnce()).isTrue();
     http.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{\"expectedRevisionVersion\":" + version + "}"))
         .andExpect(status().isUnauthorized());
     http.perform(get(path + "/latest").param("expectedRevisionVersion", Long.toString(version)))
@@ -393,6 +462,24 @@ class JdScanHttpTest {
       assertThat(one.get(15, TimeUnit.SECONDS).path("status").asText()).isEqualTo("QUEUED");
       assertThat(two.get(15, TimeUnit.SECONDS).path("status").asText()).isEqualTo("QUEUED");
     }
+  }
+
+  @Test void reuseRequiresEveryPartOfTheAnalysisIdentity() throws Exception {
+    String owner = owner();
+    var job = create(owner, "Identity " + UUID.randomUUID());
+    var run = scans.findById(request(owner, scanPath(job), job).get("scanId").asLong()).orElseThrow();
+    var company = run.getCompanyId();
+    var hash = run.getInputHash();
+    var day = run.getAsOfDate();
+    var profile = run.getProfile();
+    var snapshot = run.getLegalSnapshot();
+    var mode = run.getMode();
+    assertThat(scans.reusableForContent(company, hash, day, profile, snapshot, mode)).isPresent();
+    assertThat(scans.reusableForContent(company, hash, day.plusDays(1), profile, snapshot, mode)).isEmpty();
+    assertThat(scans.reusableForContent(company, hash, day, profile + "-new", snapshot, mode)).isEmpty();
+    assertThat(scans.reusableForContent(company, hash, day, profile, snapshot + "-new", mode)).isEmpty();
+    assertThat(scans.reusableForContent(company, hash, day, profile, snapshot, "crawler")).isEmpty();
+    assertThat(worker.runOnce()).isTrue();
   }
 
   @Test void retainedCompletedContentWinsOverNewerHistoricalFailures() throws Exception {

@@ -2,6 +2,7 @@ package com.guardwork.backend.job.service;
 
 import com.fasterxml.jackson.databind.*;
 import com.guardwork.backend.common.utils.LegalCitation;
+import com.guardwork.backend.common.utils.AnalysisDate;
 import com.guardwork.backend.job.model.*;
 import com.guardwork.backend.job.repository.*;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +40,7 @@ public class JdScanService {
     this.runs = runs; this.links = links; this.settings = settings; this.mapper = mapper; this.clock = clock;
   }
 
-  public record Request(Long expectedRevisionVersion) {}
+  public record Request(Long expectedRevisionVersion, String asOfDate) {}
   public record View(Long scanId, Long revisionId, Long revisionVersion, String status,
       String mode, boolean outdated, String failureCode, Map<String, Object> report, String analysisText,
       String profile, String legalSnapshot, LocalDate asOfDate, Instant createdAt) {}
@@ -49,9 +50,10 @@ public class JdScanService {
 
   /** Called only after the publication service has established public job visibility. */
   public PublicView publishedAnalysis(Long companyId, JobRevision revision) {
+    LocalDate today = AnalysisDate.vietnamDay(clock.instant());
     return runs.latestCompletedForRevision(companyId, revision.getJobId(), revision.getId(),
-        hash(canonical(revision.getContent())))
-        .map(run -> new PublicView(run.getMode(), outdated(run, revision), run.getAsOfDate(),
+        hash(canonical(revision.getContent())), today)
+        .map(run -> new PublicView(run.getMode(), outdated(run, revision, today), run.getAsOfDate(),
             run.getFinishedAt(), run.getAnalysisText(), publicReport(run.getReport())))
         .orElse(null);
   }
@@ -59,6 +61,21 @@ public class JdScanService {
   private Map<String, Object> publicReport(String json) {
     JsonNode source = readReport(json);
     var result = select(source, "schemaVersion", "outcome", "warnings");
+    if (source.has("document")) result.put("document", publicDocument(source.get("document")));
+    if (source.has("historicalReferences")) {
+      var references = new ArrayList<Map<String, Object>>();
+      for (JsonNode ref : source.path("historicalReferences")) {
+        var item = select(ref, "index", "nodeId", "label", "quote", "purpose");
+        item.put("document", publicDocument(ref.path("document")));
+        references.add(item);
+      }
+      result.put("historicalReferences", references);
+    }
+    JsonNode meta = source.path("meta");
+    if ("NO_UNIQUE_DOCUMENT".equals(meta.path("reason").textValue()))
+      result.put("meta", Map.of("reason", "NO_UNIQUE_DOCUMENT"));
+    else if (meta.path("candidates").isIntegralNumber() && meta.get("candidates").asText().equals("0"))
+      result.put("meta", Map.of("candidates", 0));
     var findings = new ArrayList<Map<String, Object>>();
     for (JsonNode finding : source.path("findings")) {
       var item = select(finding, "start", "end", "spanText", "riskType", "severity", "verdict", "explanation");
@@ -72,6 +89,11 @@ public class JdScanService {
     }
     result.put("findings", findings);
     return result;
+  }
+
+  private Map<String, Object> publicDocument(JsonNode doc) {
+    return doc.isNull() ? null : select(doc, "id", "title", "number", "validFrom", "validTo",
+        "effectiveStatus", "applicability");
   }
 
   private Map<String, Object> select(JsonNode source, String... fields) {
@@ -95,9 +117,11 @@ public class JdScanService {
     if (!input.path("description").isTextual() || input.path("description").asText().isBlank())
       throw DraftContent.invalid("description");
     String hash = hash(canonical);
-    LocalDate date = LocalDate.ofInstant(clock.instant(), ZoneId.of("Asia/Ho_Chi_Minh"));
+    Instant now = clock.instant();
+    LocalDate date = AnalysisDate.resolve(request.asOfDate(), now);
     // The existing Company lock serializes requests, including reuse across different jobs.
-    var run = runs.reusableForContent(job.getCompanyId(), hash)
+    var run = runs.reusableForContent(job.getCompanyId(), hash, date,
+        settings.profile(), settings.legalSnapshot(), settings.mode())
         .orElseGet(() -> {
           requireEnabled();
           var created = new JdScanRun();
@@ -105,7 +129,7 @@ public class JdScanService {
           created.setInputContent(canonical); created.setAnalysisText(analysisText(input));
           created.setProfile(settings.profile()); created.setLegalSnapshot(settings.legalSnapshot());
           created.setMode(settings.mode()); created.setAsOfDate(date); created.setStatus("QUEUED");
-          created.setCreatedAt(clock.instant()); created.setAvailableAt(clock.instant());
+          created.setCreatedAt(now); created.setAvailableAt(now);
           return runs.saveAndFlush(created);
         });
     Long revisionId = revision.getId();
@@ -117,7 +141,7 @@ public class JdScanService {
           link.setScanRunId(run.getId()); link.setRequestedBy(actor); link.setCreatedAt(clock.instant());
           return links.saveAndFlush(link);
         });
-    return view(run, association, revision);
+    return view(run, association, revision, date);
   }
 
   /** Minimal projection shared by authenticated readers, independent of requester role. */
@@ -151,21 +175,23 @@ public class JdScanService {
     var visible = readable(actor, jobId, revisionId);
     var revision = revision(jobId, revisionId);
     var requested = requestForRevision(actor, visible.job(), revision, request);
-    return result(runs.findById(requested.scanId()).orElseThrow(JobDraftService::notFound), revision);
+    return result(runs.findById(requested.scanId()).orElseThrow(JobDraftService::notFound), revision, requested.asOfDate());
   }
 
-  public Result latestShared(Long actor, Long jobId, Long revisionId, Long expectedRevisionVersion) {
+  public Result latestShared(Long actor, Long jobId, Long revisionId, Long expectedRevisionVersion, String asOfDate) {
     var visible = readable(actor, jobId, revisionId);
     var revision = revision(jobId, revisionId);
     checkVersion(revision, expectedRevisionVersion);
+    LocalDate day = AnalysisDate.resolve(asOfDate, clock.instant());
     return runs.reusableForContent(visible.company().getId(),
-        hash(canonical(revision.getContent()))).map(run -> result(run, revision)).orElse(null);
+        hash(canonical(revision.getContent())), day,
+        settings.profile(), settings.legalSnapshot(), settings.mode()).map(run -> result(run, revision, day)).orElse(null);
   }
 
-  private Result result(JdScanRun run, JobRevision revision) {
+  private Result result(JdScanRun run, JobRevision revision, LocalDate day) {
     boolean completed = "COMPLETED".equals(run.getStatus());
     return new Result(revision.getId(), revision.getVersion(), run.getStatus(), run.getMode(),
-        outdated(run, revision), run.getAsOfDate(), completed ? run.getFinishedAt() : null,
+        outdated(run, revision, day), run.getAsOfDate(), completed ? run.getFinishedAt() : null,
         completed ? run.getAnalysisText() : null, completed ? publicReport(run.getReport()) : null);
   }
 
@@ -193,27 +219,25 @@ public class JdScanService {
     return associated(revision, scanId);
   }
 
-  public View latest(Long actor, Long jobId, Long revisionId, Long expectedRevisionVersion) {
+  public View latest(Long actor, Long jobId, Long revisionId, Long expectedRevisionVersion, String asOfDate) {
     var scope = drafts.scope(actor, true);
     var job = drafts.visible(scope, jobId);
-    return latestForRevision(job.getCompanyId(), revision(jobId, revisionId), expectedRevisionVersion);
+    return latestForRevision(job.getCompanyId(), revision(jobId, revisionId), expectedRevisionVersion, asOfDate);
   }
 
-  public View staffLatest(Long actor, Long revisionId, Long expectedRevisionVersion) {
+  public View staffLatest(Long actor, Long revisionId, Long expectedRevisionVersion, String asOfDate) {
     var review = reviews.inspect(actor, revisionId);
-    return latestForRevision(review.companyId(), revision(review.jobId(), revisionId), expectedRevisionVersion);
+    return latestForRevision(review.companyId(), revision(review.jobId(), revisionId), expectedRevisionVersion, asOfDate);
   }
 
-  private View latestForRevision(Long companyId, JobRevision revision, Long expectedRevisionVersion) {
-    if (expectedRevisionVersion == null || expectedRevisionVersion < 0)
-      throw DraftContent.invalid("expectedRevisionVersion");
-    if (!revision.getVersion().equals(expectedRevisionVersion))
-      throw new ResponseStatusException(HttpStatus.CONFLICT,
-          "40022 CONCURRENT_MODIFICATION: Reload current versions");
+  private View latestForRevision(Long companyId, JobRevision revision, Long expectedRevisionVersion, String asOfDate) {
+    checkVersion(revision, expectedRevisionVersion);
+    LocalDate day = AnalysisDate.resolve(asOfDate, clock.instant());
     // A state-only version bump may retain the same content. Removed draft text never matches.
     return links.latestForContent(companyId, revision.getJobId(), revision.getId(),
-        hash(canonical(revision.getContent())))
-        .map(link -> view(runs.findById(link.getScanRunId()).orElseThrow(JobDraftService::notFound), link, revision))
+        hash(canonical(revision.getContent())), day,
+        settings.profile(), settings.legalSnapshot(), settings.mode())
+        .map(link -> view(runs.findById(link.getScanRunId()).orElseThrow(JobDraftService::notFound), link, revision, day))
         .orElse(null);
   }
 
@@ -223,7 +247,11 @@ public class JdScanService {
     var run = runs.findById(scanId).orElseThrow(JobDraftService::notFound);
     if (read(run.getInputContent()).has(DraftContent.RETIRED_SCREENING_QUESTIONS))
       throw JobDraftService.notFound();
-    return view(run, link, revision);
+    // Scan-ID polling retains the original historical target. A scan made
+    // for its creation day ages with the current Vietnam calendar day.
+    LocalDate created = AnalysisDate.vietnamDay(run.getCreatedAt());
+    return view(run, link, revision, created.equals(run.getAsOfDate())
+        ? AnalysisDate.vietnamDay(clock.instant()) : run.getAsOfDate());
   }
 
   private JobRevision revision(Long jobId, Long revisionId) {
@@ -232,17 +260,17 @@ public class JdScanService {
         .orElseThrow(JobDraftService::notFound);
   }
 
-  private View view(JdScanRun run, JdRevisionScan link, JobRevision revision) {
+  private View view(JdScanRun run, JdRevisionScan link, JobRevision revision, LocalDate day) {
     return new View(run.getId(), revision.getId(), link.getRevisionVersion(), run.getStatus(), run.getMode(),
-        outdated(run, revision), run.getFailureCode(), run.getReport() == null ? null : report(run.getReport()),
+        outdated(run, revision, day), run.getFailureCode(), run.getReport() == null ? null : report(run.getReport()),
         run.getAnalysisText(), run.getProfile(), run.getLegalSnapshot(), run.getAsOfDate(), run.getCreatedAt());
   }
 
-  private boolean outdated(JdScanRun run, JobRevision revision) {
+  private boolean outdated(JdScanRun run, JobRevision revision, LocalDate day) {
     return !run.getInputHash().equals(hash(canonical(revision.getContent())))
         || !run.getProfile().equals(settings.profile()) || !run.getLegalSnapshot().equals(settings.legalSnapshot())
         || !run.getMode().equals(settings.mode())
-        || !run.getAsOfDate().equals(LocalDate.ofInstant(clock.instant(), ZoneId.of("Asia/Ho_Chi_Minh")));
+        || !run.getAsOfDate().equals(day);
   }
 
   private void requireEnabled() {

@@ -122,6 +122,7 @@ class DatedRetrievalTest(unittest.TestCase):
         from ai.crawler_backend import CrawlerBackend
 
         backend = CrawlerBackend.__new__(CrawlerBackend)
+        backend.document_id = "doc:139264"
         backend.driver = MagicMock()
         backend.database = "test"
         backend.model = "test"

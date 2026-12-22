@@ -9,7 +9,7 @@ from ai.jd_adapter import InvalidAnalysis
 
 ABSTAIN = "Chưa đủ căn cứ trong dữ liệu được truy xuất để trả lời câu hỏi này. Hãy bổ sung tình huống hoặc điều khoản cần tra cứu."
 WARNINGS = [
-    "Phạm vi tra cứu: Bộ luật Lao động 2019 trong corpus đã cấu hình.",
+    "Phạm vi tra cứu: Bộ luật Lao động trong corpus đã cấu hình.",
     "Chưa xác minh phiên bản điều khoản có hiệu lực tại ngày tra cứu; cần đối chiếu văn bản hiện hành.",
     "Nội dung do AI tạo chỉ mang tính tham khảo, không thay thế tư vấn pháp lý.",
 ]

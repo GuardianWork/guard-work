@@ -172,7 +172,8 @@ def main():
     try:
         available(8011)
         available(4040)
-        start_local_neo4j(settings)
+        if "GUARDWORK_AI_TIMELINE_URL" not in settings:
+            start_local_neo4j(settings)
         log_dir = Path(tempfile.mkdtemp(prefix="guardwork-ai-"))
         print(f"Starting real AI adapter. Startup logs: {log_dir}", flush=True)
         def launch(cmd, name):
