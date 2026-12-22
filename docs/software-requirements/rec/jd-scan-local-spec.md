@@ -5,7 +5,7 @@
 | Specification ID | GW-SR-JD-SCAN-LOCAL |
 | Status | Draft; focused implementation scope authorized by the requesting user in this session |
 | Owner / human approver | vy (requesting user; branch, schema, service contract and test seams approved in session) |
-| Last updated | 2026-11-22 |
+| Last updated | 2026-12-22 |
 
 This records the local workflow explicitly approved in conversation. Formal lifecycle
 approval remains a human action; the agent does not promote this document to Approved.
@@ -27,9 +27,8 @@ approval remains a human action; the agent does not promote this document to App
   a new scan; polling an older association reports `outdated=true`. Submission/state
   changes alone do not make identical analyzed content outdated.
 - Reuse scans within the same Company and exact canonical content across all requester
-  roles, revisions and jobs. Role, date, mode, profile and corpus changes do not create
-  another run for unchanged content. Prefer an existing completed result over unfinished
-  or failed historical runs; otherwise reuse active work or the retained failure. New
+  roles, revisions and jobs. Reuse requires matching date, mode, profile and corpus.
+  Reuse a matching completed result, active work or retained failure. New
   content can create a new scan. Failed work is never retried by refreshing. A privileged
   operational retry API is outside this mini workflow.
 - Persist an immutable content snapshot and analysis text, queue state and bounded JSON
@@ -39,8 +38,8 @@ approval remains a human action; the agent does not promote this document to App
   retry transient failures with bounded backoff, at most three claims per run.
 - Scanning defaults off. The local Python adapter defaults to loopback, requires a
   shared key, and provides explicit `stub` and `crawler` modes. Stub reports never claim
-  legal analysis. Real mode requires the sibling crawler environment, Neo4j, provider
-  credentials and an explicitly supplied corpus snapshot identifier.
+  legal analysis. Real mode requires a configured timeline service or local Neo4j pipeline
+  with provider credentials and an explicitly supplied corpus snapshot identifier.
 - AI output must be complete, structured and validated. Malformed detection must fail,
   never become an empty successful report. Exact source spans and legal quotes must
   be validated. Legal applicability uncertainty downgrades findings to human review.
@@ -187,7 +186,7 @@ Formal specification lifecycle approval remains a human action.
 - Matching uses complete canonical content within the Company. Results are projected
   onto the requested current version only after content equality and access checks;
   state-only version changes reuse the scan and POST records the exact version association.
-  Date/configuration drift marks results outdated without queueing new analysis.
+  Date/configuration changes require a distinct scan on POST. Reads never queue work.
 - The Company row lock serializes content lookup, creation and version association across
   both the new API and existing Company API, including different requester roles/processes.
   No new schema or dependencies are required. Disabling scanning prevents creation while
@@ -197,3 +196,33 @@ Formal specification lifecycle approval remains a human action.
 - Verify all three roles, anonymous denial, inaccessible/private revisions, exact versions,
   mixed-role concurrency, legacy-route reuse, changed-content isolation, all four processing
   states, retained failures, date drift and response privacy against PostgreSQL.
+
+## GW-152 dated citations (session authorized 2026-12-18)
+
+Resolve Labor Code text for the owning report's Vietnam calendar day. Only quote
+available text, with exact grounding and a stable article ID. Availability does
+not verify applicability. Keep schema version 1 and accept legacy citations.
+Optional fields are `sourceUrl` (matching HTTPS VBPL document), `htmlId` (confirmed
+UUID for the selected source), `versionId`, `versionValidFrom` (inclusive),
+`versionValidTo` (exclusive, nullable) and `availability` (`AVAILABLE` for quotations).
+Omit unsafe links. Reject inconsistent versions or intervals. Warn on missing,
+repealed, ambiguous or reconstructed evidence and exclude it from quotations.
+Keep unverified findings in `NEEDS_REVIEW`. Persist citation metadata in the
+existing report and preserve the saved day on inspection, shared results and
+public detail. Continue excluding private fields. No backfill or rescan is required.
+
+## GW-156 temporal retrieval (session-authorized scope, 2026-12-22)
+
+Accept optional `asOfDate` in YYYY-MM-DD format, defaulting to the current
+Asia/Ho_Chi_Minh date. Use the private crawler timeline API for the 1994,
+2012 and 2019 Labor Codes. Validate the returned date and document interval
+[start, end). Keep schema 1 and existing access checks. Preserve optional
+`document` and `historicalReferences` separately from citations. Only allow
+ended documents with matching article IDs and nonblank quotations for
+HISTORICAL_ONLY references. Document dates do not verify article applicability.
+Use POST `/api/jd/analyze`. Preserve zero-based history indices and public
+document fields through persistence and sharing. Never count history toward
+RISK. Empty NEEDS_REVIEW requires NO_UNIQUE_DOCUMENT or zero candidates in
+crawler metadata. Match POST and latest by Company, canonical content, day,
+profile, snapshot and mode. Evaluate freshness against the requested day.
+Exclude historical requests from the published job's current-day analysis.

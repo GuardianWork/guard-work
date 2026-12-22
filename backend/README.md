@@ -14,8 +14,10 @@ For the opt-in local AI workflow, see [JD scanning](../docs/backend/jd-scanning.
 Authenticated Candidate, Staff and Recruiter clients can request shared analysis with
 `POST /api/jobs/{jobId}/revisions/{revisionId}/scans` (`expectedRevisionVersion` body)
 and read it with `GET` on the same path plus `/latest?expectedRevisionVersion=...`.
-Both enforce current JD visibility and reuse the same content scan across roles;
-job detail exposes the published `revisionId`/`revisionVersion`. See the linked
+Both accept optional `asOfDate` (YYYY-MM-DD, Vietnam today by default) in the
+POST body or GET query. Reuse across roles requires matching Company, content,
+date, profile, mode and legal snapshot. Both enforce current JD visibility.
+Published job detail exposes the published `revisionId`/`revisionVersion`. See the linked
 shared API contract for statuses, privacy and version errors.
 For real-mode startup and the authenticated Candidate Copilot, see
 [local legal chat](../docs/backend/legal-chat.md).

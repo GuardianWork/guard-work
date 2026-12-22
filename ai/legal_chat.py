@@ -9,7 +9,7 @@ from ai.jd_adapter import InvalidAnalysis
 
 ABSTAIN = "Chưa đủ căn cứ trong dữ liệu được truy xuất để trả lời câu hỏi này. Hãy bổ sung tình huống hoặc điều khoản cần tra cứu."
 WARNINGS = [
-    "Phạm vi tra cứu: Bộ luật Lao động 2019 trong corpus đã cấu hình.",
+    "Phạm vi tra cứu: Bộ luật Lao động trong corpus đã cấu hình.",
     "Chưa xác minh phiên bản điều khoản có hiệu lực tại ngày tra cứu; cần đối chiếu văn bản hiện hành.",
     "Nội dung do AI tạo chỉ mang tính tham khảo, không thay thế tư vấn pháp lý.",
 ]
@@ -26,6 +26,18 @@ ANSWERED bắt buộc có trích dẫn hỗ trợ. Không đủ căn cứ thì c
 Không suy diễn số tiền xử phạt, điều luật khác hoặc kết luận pháp lý ngoài nguồn."""
 
 
+def model_evidence(source):
+    return {key: source[key] for key in ("node_id", "label", "doc_num", "text")}
+
+
+def grounded_citation(source, quote):
+    return {"nodeId": source["node_id"], "label": source["label"],
+            "documentNumber": source["doc_num"], "quote": quote, "quoteGrounded": True,
+            "effectiveStatus": source["eff_status"],
+            "applicability": source.get("applicability", "UNVERIFIED"),
+            **source.get("metadata", {})}
+
+
 class LegalChatAnalyzer:
     def __init__(self, *, generate, retrieve):
         self.generate = generate
@@ -40,7 +52,7 @@ class LegalChatAnalyzer:
         if len(evidence) > 6 or sum(len(item["text"]) for item in evidence) > 40000:
             raise InvalidAnalysis("Chat evidence exceeds context budget")
         raw = self.generate(SYSTEM, json.dumps({"question": question,
-            "as_of_date": as_of.isoformat(), "evidence": evidence}, ensure_ascii=False))
+            "as_of_date": as_of.isoformat(), "evidence": [model_evidence(item) for item in evidence]}, ensure_ascii=False))
         try:
             result = json.loads(raw)
         except (ValueError, TypeError) as failure:
@@ -60,9 +72,7 @@ class LegalChatAnalyzer:
             quote = citation.get("quote")
             if not source or not isinstance(quote, str) or not quote.strip() or quote not in source["text"]:
                 raise InvalidAnalysis("Ungrounded chat quote")
-            citations.append({"nodeId": source["node_id"], "label": source["label"],
-                "documentNumber": source["doc_num"], "quote": quote, "quoteGrounded": True,
-                "effectiveStatus": source["eff_status"], "applicability": "UNVERIFIED"})
+            citations.append(grounded_citation(source, quote))
         if result["status"] == "INSUFFICIENT_CONTEXT":
             return abstention
         if not citations:
@@ -70,10 +80,10 @@ class LegalChatAnalyzer:
         return {**base, "status": "ANSWERED", "answer": result["answer"].strip(), "citations": citations}
 
 
-def retrieve_articles(backend, question):
+def retrieve_articles(backend, question, retrieval):
     """Reuse the crawler's article retrieval without embedding API cost."""
     with backend.driver.session(database=backend.database) as session:
         hints = re.findall(r"Điều\s+\d+[a-zđ]?", question, re.IGNORECASE)
         # Apply the labor corpus filter before the result limit, including for
         # ordinary questions that do not already name the correct article.
-        return backend.retrieve(session, question, "", hints)[:6]
+        return backend.retrieve(session, question, "", hints, retrieval)[:6]

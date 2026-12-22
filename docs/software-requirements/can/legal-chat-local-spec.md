@@ -5,7 +5,7 @@
 | Specification ID | GW-SR-LEGAL-CHAT-LOCAL |
 | Status | Draft; implementation scope authorized by requesting user in conversation |
 | Owner / human approver | vy (requesting user) |
-| Last updated | 2026-11-16 |
+| Last updated | 2026-12-22 |
 
 The user authorized connecting the existing Candidate Copilot to real analysis and
 continuing on the current branch while preserving existing work. Formal approval
@@ -22,7 +22,7 @@ status remains a human action.
   warnings. Status is ANSWERED or INSUFFICIENT_CONTEXT. An answered response requires
   source identifiers and verbatim quotations validated against retrieved evidence.
   Unknown citations and fabricated quotations fail rather than appearing grounded.
-- Reuse the crawler's Labor Code 2019 corpus/article identities and configured generation
+- In the legacy Neo4j path, reuse the active Labor Code corpus/article identities and configured generation
   provider without changing the sibling repository or adding dependencies. Rank complete
   articles using scoped BM25 with Vietnamese syllable pairs, cached in process for the
   configured corpus snapshot (at most 1000 articles). Restart after corpus changes. Retrieve
@@ -60,3 +60,27 @@ environment values override both. Redirects and URL-embedded credentials are
 rejected. Authentication headers, request/response schema, corpus/profile identity,
 privacy and validation remain unchanged. This does not accept arbitrary direct
 provider APIs. See [ADR 0015](../../architecture/decisions/0015-configurable-ai-service-endpoints.md).
+
+## GW-152 dated citations (session authorized 2026-12-18)
+
+Resolve Labor Code text for the owning report's Vietnam calendar day. Only quote
+available text, with exact grounding and a stable article ID. Availability does
+not verify applicability. Keep schema version 1 and accept legacy citations.
+Optional fields are `sourceUrl` (matching HTTPS VBPL document), `htmlId` (confirmed
+UUID for the selected source), `versionId`, `versionValidFrom` (inclusive),
+`versionValidTo` (exclusive, nullable) and `availability` (`AVAILABLE` for quotations).
+Omit unsafe links. Reject inconsistent versions or intervals. Warn on missing,
+repealed, ambiguous or reconstructed evidence and exclude it from quotations.
+Return `INSUFFICIENT_CONTEXT` with no citations when no usable evidence remains.
+
+## GW-156 temporal retrieval (session-authorized scope, 2026-12-22)
+
+Accept optional `asOfDate` in YYYY-MM-DD format, defaulting to the current
+Asia/Ho_Chi_Minh date. Use the private crawler timeline API for the 1994,
+2012 and 2019 Labor Codes. Validate the returned date and document interval
+[start, end). Keep schema 1 and existing access checks. Preserve optional
+`document` and `historicalReferences` separately from citations. Only allow
+ended documents with matching article IDs and nonblank quotations for
+HISTORICAL_ONLY references. Document dates do not verify article applicability.
+Use POST `/api/chat`. Fallback may require extra generation calls. Keep
+INSUFFICIENT_CONTEXT citations empty, including when historical evidence exists.

@@ -100,16 +100,24 @@ python3 -m ai.smoke --wait-seconds 720
 Replace the example shared key in both processes for shared-machine use. Do not
 publish the adapter port. This local architecture is not a production deployment.
 
-Real analysis uses at most one detection and one verification call per attempt.
-Article hints are supplemented by BM25 ranking within the imported Labor Code, using
+Local Neo4j analysis uses at most one detection and one verification call per attempt.
+The optional timeline service can make additional historical lookup calls.
+Use the sibling crawler with `graph.validity` and the temporal graph described
+in [dated citations](legal-chat.md#dated-citations-gw-152). Resolve evidence
+using the saved scan day. The same six optional fields survive inspection,
+shared latest and published detail. Links are checked again on replay. Existing
+reports retain their original evidence and can lack these fields. No migration,
+backfill or automatic rescan occurs. Verify new metadata on fresh content.
+
+In the local Neo4j path, article hints are supplemented by BM25 ranking within the imported Labor Code, using
 adjacent Vietnamese syllable pairs. A bounded complete-article snapshot is loaded
 from Neo4j at adapter startup; restart after corpus changes. The verifier may use
 any source in the shared retrieved evidence;
 every emitted quotation must still match that source exactly. This avoids losing
 correct citations when a detector suggests the wrong existing article.
 Verification is skipped for an empty, valid detection. Repeated requests reuse the
-same scan within a Company for identical complete content across requester roles.
-Date or configuration drift marks a result outdated without scheduling it again.
+same scan within a Company across requester roles when content, date, profile,
+mode and legal snapshot all match.
 GW-146 excludes retired Screening Questions from scan inputs and cache matching.
 Scans that included them remain stored and are unavailable through the scan APIs.
 Any unclaimed work for those runs is skipped. Request a fresh scan to analyze the
@@ -119,6 +127,26 @@ The existing provider wrapper does not expose token accounting, so `usage.availa
 is false; it does not mean the call was free.
 
 ## API and result behavior
+
+### Date selection and historical evidence (GW-156)
+
+Configure the [private timeline service](legal-chat.md#timeline-service-gw-156)
+for all three Labor Codes. Pass optional `asOfDate` in the POST body or as a
+`/latest` query parameter on shared, Company and Staff routes where available.
+For example, send `{"expectedRevisionVersion":0,"asOfDate":"2018-06-01"}`.
+The day defaults to today in Vietnam. Use the same day while polling.
+Results are current relative to the requested date. Scan-ID reads keep a
+historical target, while scans made for their creation day become outdated
+on later days. Public job detail only considers completed scans made for their
+creation day in Vietnam. A previous day's result can remain visible as outdated.
+
+The adapter sends `analysisText` as `jd` and preserves Unicode code point offsets.
+Reports retain the optional document and historical references defined for chat.
+Each historical index refers to the original zero-based finding order. History
+cannot support a RISK verdict. Timeline responses with empty findings may return
+`NEEDS_REVIEW` with `meta.reason=NO_UNIQUE_DOCUMENT` or `meta.candidates=0`.
+Display the review state and warnings even with no findings. Old reports remain
+readable without either new field. No schema change or backfill is necessary.
 
 ### Shared API for all signed-in roles
 
@@ -148,11 +176,9 @@ are null until completed. No requester identity, scan ID, raw input, provider se
 failures, usage, queue, attempt or lease information is returned. Preserve advisory
 warnings, legal uncertainty and stub labeling when displaying the completed report.
 
-The complete canonical content determines reuse within its Company, regardless of
-requester role or revision version. An existing completed result takes priority over
-unfinished/failed historical runs; otherwise active work or a retained failure is
-reused. Date/profile/corpus/mode changes only mark a result outdated. New content
-can start new work. Failed scans remain failed when requested again. Requests serialize
+Reuse requires the same Company, canonical content, date, profile, mode and
+legal snapshot. POST may create work when any of these change. A matching
+failure remains failed. GET never creates work. Requests serialize
 under the existing Company lock across these routes and the legacy Company route,
 so concurrent requests from different roles create one scan. When a recruiter analyzes
 another Company's published JD, the target and account Company locks are acquired in
@@ -184,8 +210,9 @@ is also available through job detail as below.
 
 `GET /api/jobs/{jobId}` now includes nullable `data.aiAnalysis` for anonymous and
 signed-in readers under the existing public job visibility rules. It reads the
-latest completed scan associated with the exact published revision and matching
-saved content, ordered by completion time then scan ID. Private draft text and
+latest completed scan made for its Vietnam creation day, associated with the exact
+published revision and matching saved content, ordered by scan day, completion
+time and scan ID. Private draft text and
 analyses of other revisions are never returned. Missing, queued-only or failed-only
 analysis returns `null`; newer unfinished/failed work does not hide a completed
 matching report. Opening a job does not queue work or call AI.
@@ -234,10 +261,10 @@ exact quotes/spans and complete model responses. It reuses the crawler's retriev
 and provider modules without changing the sibling repository. It does not reuse the
 baseline parser's malformed-output-to-empty fallback or truncate legal evidence.
 
-The current legal grounding scope remains the crawler's Labor Code 2019 baseline.
+The crawler selects the legal document for the analysis day.
 Article-level temporal applicability is not proven by its document status. The bridge
 therefore labels these citations `UNVERIFIED` and routes associated findings to
-`NEEDS_REVIEW`, even when a quotation is real. An empty detection is only “no risks
+`NEEDS_REVIEW`, even when a quotation is real. In the legacy local path an empty detection is only “no risks
 detected in this scope”, never a compliance certificate. Civil-service mode uses
 the existing crawler scope gate. Human legal evaluation remains necessary.
 
@@ -255,7 +282,7 @@ The mini workflow has no manual retry/admin API.
 `jd_scan_attempts` records safe outcomes and duration. Provider requests can repeat
 after an ambiguous timeout/crash; billing is not exactly-once. Snapshot/report
 history is retained alongside existing job history. Production retention/disposal,
-quotas, cost accounting, article-version resolution, reviewed model benchmarks,
+quotas, cost accounting, legal applicability verification, reviewed model benchmarks,
 file extraction and frontend presentation remain follow-up scope.
 
 ## Verification
@@ -263,6 +290,8 @@ file extraction and frontend presentation remain follow-up scope.
 ```bash
 # Repository root; Python standard-library contract tests.
 python3 -m unittest discover -s ai/tests -v
+# Optional crawler HTTP tests with actual graph export and deterministic generation.
+GUARDWORK_TEST_LABOR_NODES=../data/graph_new/nodes.jsonl ../crawler/.venv/bin/python -B -m unittest ai.tests.test_timeline
 
 # backend/; use the existing isolated PostgreSQL test service.
 docker compose -f docker-compose.test.yml up -d --wait
